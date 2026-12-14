@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "name": "robot",
+  "prefix": "RB",
+  "ctx_type": "robot_ctx_t",
+  "signal_base": 1,
+  "max_depth": 8,
+  "signals": [
+    {
+      "id": "power_on",
+      "name": "RB_EVT_POWER_ON",
+      "comment": "上电：off -> stand"
+    },
+    {
+      "id": "walk",
+      "name": "RB_EVT_WALK",
+      "comment": "开始行走：stand -> walk"
+    },
+    {
+      "id": "stop",
+      "name": "RB_EVT_STOP",
+      "comment": "停止行走：walk -> stand（声明在复合态 walk 上）"
+    },
+    {
+      "id": "estop",
+      "name": "RB_EVT_ESTOP",
+      "comment": "急停：声明在 TOP，任意子状态均可触发"
+    },
+    {
+      "id": "reset",
+      "name": "RB_EVT_RESET",
+      "comment": "急停复位：estop -> off"
+    },
+    {
+      "id": "leg_lift",
+      "name": "RB_EVT_LEG_LIFT",
+      "comment": "抬腿指令；数值须与腿组件 LEG_EVT_LEG_LIFT 对齐"
+    },
+    {
+      "id": "leg_fwd",
+      "name": "RB_EVT_LEG_FWD",
+      "comment": "前摆指令；数值须与腿组件 LEG_EVT_LEG_FWD 对齐"
+    },
+    {
+      "id": "leg_plant",
+      "name": "RB_EVT_LEG_PLANT",
+      "comment": "落腿指令；数值须与腿组件 LEG_EVT_LEG_PLANT 对齐"
+    },
+    {
+      "id": "step_settle",
+      "name": "RB_EVT_STEP_SETTLE",
+      "comment": "落腿稳定；数值须与腿组件 LEG_EVT_STEP_SETTLE 对齐"
+    },
+    {
+      "id": "mode",
+      "name": "RB_EVT_MODE",
+      "comment": "模式同步通知：模式切换态 ENTRY 扇出给全部组件（arg=新模式）；值与 LEG_EVT_MODE 对齐，见 mos/README.md 模式同步约定"
+    },
+    {
+      "id": "step_done",
+      "name": "RB_EVT_STEP_DONE",
+      "comment": "一步完成：wk_l <-> wk_r 相位切换（仅容器消费）"
+    }
+  ],
+  "states": [
+    {
+      "id": "top",
+      "name": "TOP",
+      "parent": null,
+      "initial": "off",
+      "entry": "",
+      "exit": "",
+      "comment": "容器根状态；ESTOP 超状态捕获挂在这里",
+      "x": 20,
+      "y": 20,
+      "w": 900,
+      "h": 620
+    },
+    {
+      "id": "off",
+      "name": "OFF",
+      "parent": "top",
+      "initial": null,
+      "entry": "",
+      "exit": "",
+      "comment": "断电，不转发腿指令",
+      "x": 60,
+      "y": 90,
+      "w": 160,
+      "h": 140
+    },
+    {
+      "id": "stand",
+      "name": "STAND",
+      "parent": "top",
+      "initial": null,
+      "entry": "",
+      "exit": "",
+      "comment": "站立，双腿支撑",
+      "x": 270,
+      "y": 90,
+      "w": 160,
+      "h": 140
+    },
+    {
+      "id": "walk",
+      "name": "WALK",
+      "parent": "top",
+      "initial": "wk_l",
+      "entry": "",
+      "exit": "",
+      "comment": "行走复合态：ENTRY 启动两条腿组件",
+      "x": 480,
+      "y": 90,
+      "w": 380,
+      "h": 300
+    },
+    {
+      "id": "wk_l",
+      "name": "WK_L",
+      "parent": "walk",
+      "initial": null,
+      "entry": "",
+      "exit": "",
+      "comment": "左腿摆动相：腿指令转发给 ctx->leg_l",
+      "x": 500,
+      "y": 150,
+      "w": 160,
+      "h": 140
+    },
+    {
+      "id": "wk_r",
+      "name": "WK_R",
+      "parent": "walk",
+      "initial": null,
+      "entry": "",
+      "exit": "",
+      "comment": "右腿摆动相：腿指令转发给 ctx->leg_r",
+      "x": 690,
+      "y": 150,
+      "w": 160,
+      "h": 140
+    },
+    {
+      "id": "estop",
+      "name": "ESTOP",
+      "parent": "top",
+      "initial": null,
+      "entry": "",
+      "exit": "",
+      "comment": "急停：腿组件冻结（无人转发事件）",
+      "x": 270,
+      "y": 300,
+      "w": 160,
+      "h": 140
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t_power_on",
+      "source": "off",
+      "target": "stand",
+      "signal": "power_on",
+      "guard": "",
+      "action": "",
+      "comment": "上电进入站立",
+      "points": []
+    },
+    {
+      "id": "t_walk",
+      "source": "stand",
+      "target": "walk",
+      "signal": "walk",
+      "guard": "",
+      "action": "",
+      "comment": "开始行走（INIT 下钻到 wk_l）",
+      "points": []
+    },
+    {
+      "id": "t_stop",
+      "source": "walk",
+      "target": "stand",
+      "signal": "stop",
+      "guard": "",
+      "action": "",
+      "comment": "停止行走：由摆动子状态冒泡到 walk 处理",
+      "points": []
+    },
+    {
+      "id": "t_estop",
+      "source": "top",
+      "target": "estop",
+      "signal": "estop",
+      "guard": "",
+      "action": "",
+      "comment": "急停：TOP 级超状态捕获，off/stand/walk 任意子态均生效",
+      "points": []
+    },
+    {
+      "id": "t_reset",
+      "source": "estop",
+      "target": "off",
+      "signal": "reset",
+      "guard": "",
+      "action": "",
+      "comment": "急停复位回 off",
+      "points": []
+    },
+    {
+      "id": "t_step_lr",
+      "source": "wk_l",
+      "target": "wk_r",
+      "signal": "step_done",
+      "guard": "",
+      "action": "",
+      "comment": "左步完成，切换到右腿摆动",
+      "points": []
+    },
+    {
+      "id": "t_step_rl",
+      "source": "wk_r",
+      "target": "wk_l",
+      "signal": "step_done",
+      "guard": "",
+      "action": "",
+      "comment": "右步完成，切换到左腿摆动",
+      "points": []
+    }
+  ]
+}

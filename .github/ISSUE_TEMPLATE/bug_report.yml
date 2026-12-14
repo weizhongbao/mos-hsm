@@ -1,0 +1,76 @@
+name: Bug 报告
+description: 反馈缺陷、断言触发、编译告警或移植兼容性问题
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        若你发现的是尚未公开的安全漏洞（例如 `mos_ota`、`mos_ymodem`、`mos_modbus`、`mos_shell` 等解析越界或逻辑绕过），**请勿在此提交公开 Issue**，请按仓库根目录的 `SECURITY.md` 通过私密渠道上报。
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 简明说明遇到了什么问题，以及发生位置（如 `mos_core.c`、`mos_port.h` 或 `mos_common` 具体模块）。
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 请给出最小复现步骤、事件序列或主机端复现代码片段。
+      placeholder: |
+        1. 配置宏 ...
+        2. 调用 ...
+        3. 触发断言 / 返回异常结果 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为与实际行为
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: mos-hsm 版本或 Commit
+      placeholder: 例如 v0.1.0 或 abc1234
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kernel
+    attributes:
+      label: 调度内核（MOS_KERNEL）
+      options:
+        - MOS_KERNEL_COOP
+        - MOS_KERNEL_PREEMPT
+        - 两种内核均复现
+        - 仅使用 mos_common（无内核）
+    validations:
+      required: true
+
+  - type: input
+    id: toolchain
+    attributes:
+      label: 目标架构与编译器
+      placeholder: 例如 Cortex-M4F / arm-none-eabi-gcc 13.2，或 AC6 6.21 / IAR 9.x / Linux gcc 13
+    validations:
+      required: true
+
+  - type: textarea
+    id: config
+    attributes:
+      label: 相关编译宏与自定义配置
+      description: 贴出与默认 `mos_conf.h` / `mos_common_conf.h` 不同的宏定义（如 `MOS_PORT_CRIT_MODE`、`MOS_ENABLE_HSM_HISTORY`、`MOS_TIMER_ID_BITS` 等）。
+      render: c
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 编译输出、运行日志或断言信息
+      render: text

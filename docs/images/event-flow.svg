@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="345" viewBox="0 0 1080 345" role="img" aria-label="Active Object event flow and single-owner concurrency diagram">
+  <defs>
+    <marker id="eSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="eBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284C7"/>
+    </marker>
+    <marker id="eTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1080" height="345" rx="16" fill="#F8FAFC"/>
+  <rect x="1" y="1" width="1078" height="343" rx="15" fill="none" stroke="#CBD5E1" stroke-width="1.5"/>
+
+  <text x="36" y="42" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="21" font-weight="700" fill="#0F172A">Active Object Event Flow &amp; Ownership Model</text>
+  <text x="36" y="64" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#475569">Share nothing by mutating private fields across AOs — communicate exclusively through immutable queued events</text>
+
+  <!-- Column 1: Event Producers -->
+  <g transform="translate(36, 94)">
+    <rect x="0" y="0" width="234" height="92" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.6"/>
+    <text x="16" y="24" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#3730A3">Hardware ISR / SysTick</text>
+    <text x="16" y="44" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.2" fill="#1E293B">mos_isr_enter() / exit()</text>
+    <text x="16" y="61" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.2" fill="#4338CA">mos_post_isr() / latest</text>
+    <text x="16" y="78" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.2" fill="#4338CA">mos_notify_isr_once()</text>
+
+    <rect x="0" y="114" width="234" height="92" rx="10" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.6"/>
+    <text x="16" y="138" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0369A1">Peer AO &amp; Software Timers</text>
+    <text x="16" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.2" fill="#1E293B">mos_post() / post_latest()</text>
+    <text x="16" y="175" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.2" fill="#0369A1">mos_publish(topic, ...)</text>
+    <text x="16" y="192" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.2" fill="#0369A1">mos_post_later / every()</text>
+  </g>
+
+  <!-- Arrows: Producers -> Queue & Bitmap -->
+  <path d="M 270 140 L 324 140" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#eSlate)"/>
+  <path d="M 270 254 L 324 206" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#eSlate)"/>
+
+  <!-- Column 2: Critical Section Queue + Ready Bitmap -->
+  <g transform="translate(328, 108)">
+    <rect x="0" y="0" width="218" height="118" rx="11" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.8"/>
+    <text x="109" y="23" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0F172A">Per-AO Static FIFO Queue</text>
+    <!-- Queue slots -->
+    <rect x="18" y="34" width="34" height="30" rx="5" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.2"/>
+    <text x="35" y="53" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="600" fill="#1D4ED8">e0</text>
+    <rect x="56" y="34" width="34" height="30" rx="5" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.2"/>
+    <text x="73" y="53" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="600" fill="#1D4ED8">e1</text>
+    <rect x="94" y="34" width="34" height="30" rx="5" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1.2"/>
+    <text x="111" y="53" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" fill="#0369A1">e2</text>
+    <rect x="132" y="34" width="34" height="30" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="3 2"/>
+    <rect x="170" y="34" width="30" height="30" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="3 2"/>
+    <text x="109" y="83" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="9.8" fill="#475569">sig · arg (u32) · ptr · src</text>
+    <text x="109" y="101" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" fill="#B91C1C">Full queue → mos_on_overflow()</text>
+
+    <!-- Ready bitmap pill -->
+    <rect x="0" y="132" width="218" height="58" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+    <text x="109" y="154" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#92400E">32-bit Ready Bitmap</text>
+    <text x="109" y="173" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" fill="#78350F">MOS_PORT_MSB32() → O(1) pick</text>
+  </g>
+
+  <line x1="437" y1="226" x2="437" y2="238" stroke="#D97706" stroke-width="1.6"/>
+  <line x1="546" y1="167" x2="598" y2="167" stroke="#0284C7" stroke-width="2" marker-end="url(#eBlue)"/>
+
+  <!-- Column 3: Active Object Execution Boundary -->
+  <g transform="translate(602, 94)">
+    <rect x="0" y="0" width="442" height="206" rx="13" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+    <text x="18" y="26" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#065F46">Active Object (mos_ao_t) — Single-Owner RTC Boundary</text>
+
+    <!-- Main HSM box -->
+    <rect x="18" y="42" width="206" height="92" rx="9" fill="#FFFFFF" stroke="#10B981" stroke-width="1.5"/>
+    <text x="121" y="64" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0F172A">Main HSM Dispatch</text>
+    <text x="32" y="84" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" fill="#047857">mos_hsm_dispatch()</text>
+    <text x="32" y="101" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.4" fill="#475569">• Exclusive owner of ao-&gt;user</text>
+    <text x="32" y="117" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.4" fill="#475569">• No blocking delays / mutexes</text>
+
+    <!-- Orthogonal components -->
+    <rect x="242" y="42" width="182" height="92" rx="9" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.4"/>
+    <text x="333" y="64" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#065F46">Orthogonal Comps</text>
+    <text x="254" y="84" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="9.7" fill="#1E293B">mos_ao_comp_init()</text>
+    <text x="254" y="101" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="9.7" fill="#1E293B">mos_ao_comp_dispatch()</text>
+    <text x="254" y="118" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="9.7" fill="#1E293B">mos_hsm_stop()</text>
+
+    <line x1="224" y1="88" x2="239" y2="88" stroke="#059669" stroke-width="1.6" marker-end="url(#eTeal)"/>
+
+    <!-- Defer / Recall bottom strip -->
+    <rect x="18" y="148" width="244" height="42" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+    <text x="140" y="166" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#334155">Optional Defer Queue (mos_defer_t)</text>
+    <text x="140" y="181" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="9.6" fill="#475569">mos_defer()  &lt;-&gt;  mos_recall()</text>
+
+    <!-- Hooks bottom right -->
+    <rect x="276" y="148" width="148" height="42" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="350" y="166" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#334155">After RTC Returns</text>
+    <text x="350" y="181" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="9.4" fill="#475569">mos_progress_hook()</text>
+  </g>
+
+  <text x="36" y="328" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.8" fill="#64748B">Cross-AO safety: mos_hsm_transition_to() rejects transitions invoked from an ISR or targeting another AO&apos;s HSM.</text>
+</svg>

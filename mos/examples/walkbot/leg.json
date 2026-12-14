@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "name": "leg",
+  "prefix": "LEG",
+  "ctx_type": "robot_ctx_t",
+  "signal_base": 6,
+  "max_depth": 8,
+  "signals": [
+    {
+      "id": "leg_lift",
+      "name": "LEG_EVT_LEG_LIFT",
+      "comment": "抬腿；数值须与容器 RB_EVT_LEG_LIFT(6) 对齐"
+    },
+    {
+      "id": "leg_fwd",
+      "name": "LEG_EVT_LEG_FWD",
+      "comment": "前摆；数值须与容器 RB_EVT_LEG_FWD(7) 对齐"
+    },
+    {
+      "id": "leg_plant",
+      "name": "LEG_EVT_LEG_PLANT",
+      "comment": "落腿；数值须与容器 RB_EVT_LEG_PLANT(8) 对齐"
+    },
+    {
+      "id": "step_settle",
+      "name": "LEG_EVT_STEP_SETTLE",
+      "comment": "落腿稳定回 stance；数值须与容器 RB_EVT_STEP_SETTLE(9) 对齐"
+    },
+    {
+      "id": "mode",
+      "name": "LEG_EVT_MODE",
+      "comment": "容器模式同步通知（值 11 与 RB_EVT_MODE 对齐）；腿的策略：任何模式变化即回支撑相"
+    }
+  ],
+  "states": [
+    {
+      "id": "top",
+      "name": "TOP",
+      "parent": null,
+      "initial": "stance",
+      "entry": "",
+      "exit": "",
+      "comment": "腿组件根状态（同一模型实例化为 leg_l / leg_r）",
+      "x": 20,
+      "y": 20,
+      "w": 900,
+      "h": 300
+    },
+    {
+      "id": "stance",
+      "name": "STANCE",
+      "parent": "top",
+      "initial": null,
+      "entry": "",
+      "exit": "",
+      "comment": "支撑相：腿落地承重",
+      "x": 60,
+      "y": 90,
+      "w": 160,
+      "h": 140
+    },
+    {
+      "id": "lift",
+      "name": "LIFT",
+      "parent": "top",
+      "initial": null,
+      "entry": "",
+      "exit": "",
+      "comment": "抬起相",
+      "x": 270,
+      "y": 90,
+      "w": 160,
+      "h": 140
+    },
+    {
+      "id": "fwd",
+      "name": "FWD",
+      "parent": "top",
+      "initial": null,
+      "entry": "",
+      "exit": "",
+      "comment": "前摆相",
+      "x": 480,
+      "y": 90,
+      "w": 160,
+      "h": 140
+    },
+    {
+      "id": "plant",
+      "name": "PLANT",
+      "parent": "top",
+      "initial": null,
+      "entry": "",
+      "exit": "",
+      "comment": "下落触地相",
+      "x": 690,
+      "y": 90,
+      "w": 160,
+      "h": 140
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t_lift",
+      "source": "stance",
+      "target": "lift",
+      "signal": "leg_lift",
+      "guard": "mos_current_hsm() == ctx->swing",
+      "action": "",
+      "comment": "支撑 -> 抬起；容器扇出到双腿，仅摆动腿（ctx->swing）响应",
+      "points": []
+    },
+    {
+      "id": "t_fwd",
+      "source": "lift",
+      "target": "fwd",
+      "signal": "leg_fwd",
+      "guard": "mos_current_hsm() == ctx->swing",
+      "action": "if(mos_current_hsm() == &ctx->leg_l){ctx->pos_l++;}else{ctx->pos_r++;}",
+      "comment": "抬起 -> 前摆：仅摆动腿响应，按当前派发的组件实例累加该腿前伸量",
+      "points": []
+    },
+    {
+      "id": "t_plant",
+      "source": "fwd",
+      "target": "plant",
+      "signal": "leg_plant",
+      "guard": "mos_current_hsm() == ctx->swing",
+      "action": "",
+      "comment": "前摆 -> 触地；仅摆动腿响应",
+      "points": []
+    },
+    {
+      "id": "t_settle",
+      "source": "plant",
+      "target": "stance",
+      "signal": "step_settle",
+      "guard": "mos_current_hsm() == ctx->swing",
+      "action": "if(mos_current_hsm() == &ctx->leg_l){ctx->steps_l++;}else{ctx->steps_r++;}",
+      "comment": "触地 -> 支撑：仅摆动腿响应，该腿完成一步",
+      "points": []
+    }
+  ]
+}

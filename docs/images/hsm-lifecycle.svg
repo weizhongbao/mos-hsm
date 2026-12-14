@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="485" viewBox="0 0 1080 485" role="img" aria-label="HSM hierarchy, event bubbling, and LCA transition diagram">
+  <defs>
+    <marker id="hBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284C7"/>
+    </marker>
+    <marker id="hInd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4F46E5"/>
+    </marker>
+    <marker id="hRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#DC2626"/>
+    </marker>
+    <marker id="hAmb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#D97706"/>
+    </marker>
+    <marker id="hSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748B"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1080" height="485" rx="16" fill="#F8FAFC"/>
+  <rect x="1" y="1" width="1078" height="483" rx="15" fill="none" stroke="#CBD5E1" stroke-width="1.5"/>
+
+  <text x="36" y="42" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="21" font-weight="700" fill="#0F172A">Hierarchical State Machine: Event Bubbling &amp; LCA Transition</text>
+  <text x="36" y="64" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#475569">Flat const mos_state_t[] table · Return MOS_EVT_OK (handled), MOS_EVT_SUPER (bubble up), or MOS_EVT_IGNORED (stop)</text>
+
+  <!-- ST_ROOT container -->
+  <g transform="translate(36, 86)">
+    <rect x="0" y="0" width="1008" height="274" rx="14" fill="#FFFFFF" stroke="#64748B" stroke-width="1.6"/>
+    <rect x="0" y="0" width="1008" height="36" rx="14" fill="#F1F5F9"/>
+    <rect x="0" y="22" width="1008" height="14" fill="#F1F5F9"/>
+    <line x1="0" y1="36" x2="1008" y2="36" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="18" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" font-weight="700" fill="#0F172A">ST_ROOT</text>
+    <text x="98" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" fill="#475569">parent = MOS_HSM_ROOT_PARENT  (LCA of ST_ACTIVE &amp; ST_ERROR — stays entered)</text>
+
+    <!-- ST_ACTIVE composite state -->
+    <rect x="28" y="58" width="600" height="192" rx="12" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.8"/>
+    <rect x="28" y="58" width="600" height="36" rx="12" fill="#E0E7FF"/>
+    <rect x="28" y="80" width="600" height="14" fill="#E0E7FF"/>
+    <line x1="28" y1="94" x2="628" y2="94" stroke="#A5B4FC" stroke-width="1.2"/>
+    <text x="46" y="81" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" font-weight="700" fill="#3730A3">ST_ACTIVE</text>
+    <text x="134" y="81" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.2" fill="#4338CA">Composite parent · handles shared SIG_FAULT → MOS_TRAN(ao, ST_ERROR)</text>
+
+    <!-- History circle badge -->
+    <circle cx="600" cy="76" r="13" fill="#FEF3C7" stroke="#D97706" stroke-width="1.6"/>
+    <text x="600" y="80.5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="700" fill="#92400E">H</text>
+
+    <!-- Initial pseudo-dot pointing to ST_IDLE -->
+    <circle cx="60" cy="176" r="6" fill="#0284C7"/>
+    <line x1="66" y1="176" x2="96" y2="176" stroke="#0284C7" stroke-width="1.8" marker-end="url(#hBlue)"/>
+    <text x="72" y="164" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="9.2" fill="#0369A1">initial</text>
+
+    <!-- ST_IDLE -->
+    <rect x="100" y="122" width="186" height="106" rx="10" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.6"/>
+    <rect x="100" y="122" width="186" height="30" rx="10" fill="#E0F2FE"/>
+    <rect x="100" y="140" width="186" height="12" fill="#E0F2FE"/>
+    <text x="193" y="142" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="700" fill="#0369A1">ST_IDLE</text>
+    <text x="114" y="172" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.2" fill="#334155">ENTRY: ready output</text>
+    <text x="114" y="190" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.2" fill="#0284C7">SIG_START -&gt; ST_WORK</text>
+    <text x="114" y="208" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.2" fill="#64748B">default: MOS_EVT_SUPER</text>
+
+    <!-- ST_WORK (active highlighted) -->
+    <rect x="402" y="122" width="202" height="106" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="2.2"/>
+    <rect x="402" y="122" width="202" height="30" rx="10" fill="#D1FAE5"/>
+    <rect x="402" y="140" width="202" height="12" fill="#D1FAE5"/>
+    <text x="503" y="142" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="700" fill="#065F46">ST_WORK  (current)</text>
+    <text x="416" y="172" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.2" fill="#334155">ENTRY: arm timer</text>
+    <text x="416" y="190" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.2" fill="#334155">EXIT:  cancel timer</text>
+    <text x="416" y="208" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.2" fill="#4F46E5">SIG_FAULT -&gt; SUPER</text>
+
+    <!-- Transitions between ST_IDLE and ST_WORK -->
+    <line x1="286" y1="162" x2="398" y2="162" stroke="#0284C7" stroke-width="1.8" marker-end="url(#hBlue)"/>
+    <text x="342" y="154" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="600" fill="#0369A1">SIG_START</text>
+    <line x1="402" y1="194" x2="290" y2="194" stroke="#64748B" stroke-width="1.6" marker-end="url(#hSlate)"/>
+    <text x="346" y="210" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" fill="#475569">SIG_DONE</text>
+
+    <!-- Bubble-up arrow inside ST_ACTIVE -->
+    <path d="M 526 122 L 526 98" fill="none" stroke="#4F46E5" stroke-width="2" stroke-dasharray="3.5 2.5" marker-end="url(#hInd)"/>
+    <text x="520" y="112" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#4338CA">1. bubble</text>
+
+    <!-- ST_ERROR sibling state -->
+    <rect x="756" y="102" width="224" height="126" rx="10" fill="#FFF5F5" stroke="#DC2626" stroke-width="1.8"/>
+    <rect x="756" y="102" width="224" height="32" rx="10" fill="#FEE2E2"/>
+    <rect x="756" y="122" width="224" height="12" fill="#FEE2E2"/>
+    <text x="868" y="123" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" font-weight="700" fill="#991B1B">ST_ERROR</text>
+    <text x="772" y="156" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.2" fill="#7F1D1D">ENTRY: enter safe mode</text>
+    <text x="772" y="176" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.2" fill="#7F1D1D">SIG_RESET -&gt; ST_IDLE</text>
+    <text x="772" y="194" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" fill="#92400E">or MOS_TRAN_HIST(ao,</text>
+    <text x="784" y="209" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" fill="#92400E">ST_ACTIVE)</text>
+
+    <!-- Transition ST_ACTIVE -> ST_ERROR -->
+    <line x1="628" y1="148" x2="752" y2="148" stroke="#DC2626" stroke-width="2.1" marker-end="url(#hRed)"/>
+    <text x="690" y="139" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10.2" font-weight="700" fill="#B91C1C">SIG_FAULT</text>
+    <text x="690" y="164" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.6" fill="#991B1B">2. LCA = ST_ROOT</text>
+
+    <!-- Recovery arrow ST_ERROR -> ST_ACTIVE [H] -->
+    <path d="M 756 196 L 632 196" fill="none" stroke="#D97706" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#hAmb)"/>
+    <text x="694" y="188" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="10" font-weight="600" fill="#92400E">SIG_RESET</text>
+    <text x="694" y="211" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#B45309">optional [H] restore</text>
+  </g>
+
+  <!-- Execution Sequence Strip -->
+  <text x="36" y="388" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Exact dispatch order when SIG_FAULT arrives in ST_WORK:</text>
+  <g transform="translate(36, 400)">
+    <rect x="0" y="0" width="186" height="58" rx="9" fill="#EEF2FF" stroke="#818CF8" stroke-width="1.3"/>
+    <text x="12" y="20" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#3730A3">1. Bubble to parent</text>
+    <text x="12" y="36" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="9.8" fill="#1E293B">ST_WORK -&gt; SUPER</text>
+    <text x="12" y="50" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="9.8" fill="#1E293B">ST_ACTIVE calls TRAN</text>
+
+    <line x1="186" y1="29" x2="202" y2="29" stroke="#64748B" stroke-width="1.6" marker-end="url(#hSlate)"/>
+
+    <rect x="205" y="0" width="186" height="58" rx="9" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.3"/>
+    <text x="217" y="20" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#991B1B">2. Exit source leaf</text>
+    <text x="217" y="36" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="9.8" fill="#1E293B">ST_WORK: EXIT</text>
+    <text x="217" y="50" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#64748B">(records history if bound)</text>
+
+    <line x1="391" y1="29" x2="407" y2="29" stroke="#64748B" stroke-width="1.6" marker-end="url(#hSlate)"/>
+
+    <rect x="410" y="0" width="186" height="58" rx="9" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.3"/>
+    <text x="422" y="20" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#991B1B">3. Exit up below LCA</text>
+    <text x="422" y="36" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="9.8" fill="#1E293B">ST_ACTIVE: EXIT</text>
+    <text x="422" y="50" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#64748B">(ST_ROOT untouched)</text>
+
+    <line x1="596" y1="29" x2="612" y2="29" stroke="#64748B" stroke-width="1.6" marker-end="url(#hSlate)"/>
+
+    <rect x="615" y="0" width="186" height="58" rx="9" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.3"/>
+    <text x="627" y="20" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#065F46">4. Enter target path</text>
+    <text x="627" y="36" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="9.8" fill="#1E293B">ST_ERROR: ENTRY</text>
+    <text x="627" y="50" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#64748B">top-down from LCA</text>
+
+    <line x1="801" y1="29" x2="817" y2="29" stroke="#64748B" stroke-width="1.6" marker-end="url(#hSlate)"/>
+
+    <rect x="820" y="0" width="188" height="58" rx="9" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="1.3"/>
+    <text x="832" y="20" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#0369A1">5. Initial drill-down</text>
+    <text x="832" y="36" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="9.8" fill="#1E293B">ST_ERROR: INIT</text>
+    <text x="832" y="50" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#64748B">returns MOS_EVT_OK</text>
+  </g>
+</svg>

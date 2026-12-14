@@ -1,0 +1,30 @@
+name: 功能建议
+description: 提出新功能、配置项、移植支持或文档改进建议
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么问题或场景？
+      description: 请说明当前在嵌入式项目或状态机建模中遇到的限制。
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的方案或 API 形态
+      description: 如涉及新宏、接口签名或新模块，可给出简要示例。
+    validations:
+      required: true
+
+  - type: textarea
+    id: constraints
+    attributes:
+      label: 对静态分配、体积或兼容性的影响
+      description: 是否保持零动态分配、支持裁剪开关（默认关闭）以及向后兼容现有 `COOP` / `PREEMPT` API？
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 已考虑过的替代方案或补充信息

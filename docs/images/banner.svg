@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="mos-hsm banner">
+  <defs>
+    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1200" y2="300">
+      <stop offset="0" stop-color="#0B1220"/>
+      <stop offset="0.55" stop-color="#13213A"/>
+      <stop offset="1" stop-color="#0D1F2D"/>
+    </linearGradient>
+    <linearGradient id="accent" gradientUnits="userSpaceOnUse" x1="72" y1="0" x2="292" y2="0">
+      <stop offset="0" stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="emblemBg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="176" y2="176">
+      <stop offset="0" stop-color="#172A48"/>
+      <stop offset="1" stop-color="#0F1C32"/>
+    </linearGradient>
+    <clipPath id="cardClip"><rect x="0" y="0" width="1200" height="300" rx="20"/></clipPath>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#94A3B8" fill-opacity="0.15"/>
+    </pattern>
+    <marker id="bArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#38BDF8"/>
+    </marker>
+    <marker id="bArrowG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#10B981"/>
+    </marker>
+  </defs>
+
+  <!-- Base card (solid dark fallback underneath gradient for universal SVG viewer compatibility) -->
+  <rect x="0" y="0" width="1200" height="300" rx="20" fill="#0F172A"/>
+  <rect x="0" y="0" width="1200" height="300" rx="20" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1200" height="300" rx="20" fill="url(#dots)"/>
+  <rect x="1" y="1" width="1198" height="298" rx="19" fill="none" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Subtle ambient glows (plain translucent circles work in every renderer) -->
+  <g clip-path="url(#cardClip)">
+    <circle cx="190" cy="150" r="190" fill="#38BDF8" fill-opacity="0.08"/>
+    <circle cx="1055" cy="75" r="185" fill="#10B981" fill-opacity="0.08"/>
+  </g>
+
+  <!-- Subtle top accent bar -->
+  <rect x="72" y="1" width="220" height="4" rx="2" fill="#38BDF8"/>
+  <rect x="72" y="1" width="220" height="4" rx="2" fill="url(#accent)"/>
+
+  <!-- Left geometric AO + HSM emblem -->
+  <g transform="translate(76, 62)">
+    <rect x="0" y="0" width="176" height="176" rx="28" fill="#13223B"/>
+    <rect x="0" y="0" width="176" height="176" rx="28" fill="url(#emblemBg)" stroke="#334155" stroke-width="1.5"/>
+    <!-- Outer composite state frame -->
+    <rect x="24" y="26" width="128" height="84" rx="14" fill="#0F2540" fill-opacity="0.85" stroke="#38BDF8" stroke-width="2"/>
+    <line x1="24" y1="50" x2="152" y2="50" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.2"/>
+    <circle cx="38" cy="38" r="3.5" fill="#38BDF8"/>
+    <rect x="48" y="34.5" width="38" height="7" rx="3.5" fill="#7DD3FC" fill-opacity="0.7"/>
+    <!-- Two sub-states inside composite -->
+    <rect x="36" y="63" width="42" height="32" rx="8" fill="#1E3A5F" stroke="#7DD3FC" stroke-width="1.6"/>
+    <rect x="98" y="63" width="42" height="32" rx="8" fill="#0D3B38" stroke="#34D399" stroke-width="1.6"/>
+    <line x1="78" y1="79" x2="95" y2="79" stroke="#38BDF8" stroke-width="2" marker-end="url(#bArrow)"/>
+    <!-- Lower peer state node -->
+    <rect x="52" y="130" width="72" height="28" rx="8" fill="#1E293B" stroke="#10B981" stroke-width="1.8"/>
+    <circle cx="67" cy="144" r="3.5" fill="#10B981"/>
+    <rect x="77" y="140.5" width="34" height="7" rx="3.5" fill="#6EE7B7" fill-opacity="0.75"/>
+    <!-- Transition arcs -->
+    <path d="M 119 95 C 119 116, 114 120, 108 128" fill="none" stroke="#10B981" stroke-width="2" marker-end="url(#bArrowG)"/>
+    <path d="M 66 130 C 57 120, 56 116, 56 113" fill="none" stroke="#38BDF8" stroke-width="1.8" stroke-dasharray="3.5 3" marker-end="url(#bArrow)"/>
+  </g>
+
+  <!-- Right subtle decorative state outline -->
+  <g opacity="0.11" transform="translate(1006, 56)">
+    <rect x="0" y="0" width="164" height="106" rx="14" fill="none" stroke="#38BDF8" stroke-width="1.5"/>
+    <rect x="18" y="28" width="54" height="54" rx="10" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="92" y="28" width="54" height="54" rx="10" fill="none" stroke="#10B981" stroke-width="1.2"/>
+    <line x1="72" y1="55" x2="92" y2="55" stroke="#94A3B8" stroke-width="1.4"/>
+    <rect x="44" y="134" width="108" height="44" rx="10" fill="none" stroke="#10B981" stroke-width="1.5"/>
+    <line x1="98" y1="106" x2="98" y2="134" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="4 4"/>
+  </g>
+
+  <!-- Main wordmark and tagline -->
+  <text x="292" y="128" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="64" font-weight="800" letter-spacing="-1.5" fill="#F8FAFC">mos-hsm</text>
+  <rect x="604" y="92" width="78" height="28" rx="14" fill="#0C2D48" stroke="#38BDF8" stroke-width="1.2"/>
+  <text x="643" y="111" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" font-weight="600" fill="#7DD3FC">v0.1.0</text>
+
+  <text x="294" y="170" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="21" font-weight="500" fill="#CBD5E1">Pure C99 Static Active Object &amp; Hierarchical State Machine Framework</text>
+  <text x="294" y="198" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#94A3B8">Deterministic embedded concurrency for resource-constrained MCUs — plus 30 standalone utility modules</text>
+
+  <!-- Feature pills -->
+  <g transform="translate(294, 222)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" font-weight="600">
+    <rect x="0" y="0" width="118" height="32" rx="8" fill="#0B3B2E" stroke="#10B981" stroke-width="1.1"/>
+    <text x="59" y="20.5" text-anchor="middle" fill="#6EE7B7">Zero Malloc</text>
+
+    <rect x="132" y="0" width="144" height="32" rx="8" fill="#0C3554" stroke="#38BDF8" stroke-width="1.1"/>
+    <text x="204" y="20.5" text-anchor="middle" fill="#7DD3FC">COOP / PREEMPT</text>
+
+    <rect x="290" y="0" width="150" height="32" rx="8" fill="#1E293B" stroke="#64748B" stroke-opacity="0.65" stroke-width="1"/>
+    <text x="365" y="20.5" text-anchor="middle" fill="#E2E8F0">Cortex-M0 – M33</text>
+
+    <rect x="454" y="0" width="194" height="32" rx="8" fill="#1E293B" stroke="#64748B" stroke-opacity="0.65" stroke-width="1"/>
+    <text x="551" y="20.5" text-anchor="middle" fill="#E2E8F0">GCC · Clang · AC6 · IAR</text>
+
+    <rect x="662" y="0" width="118" height="32" rx="8" fill="#1E293B" stroke="#64748B" stroke-opacity="0.65" stroke-width="1"/>
+    <text x="721" y="20.5" text-anchor="middle" fill="#E2E8F0">MIT License</text>
+  </g>
+</svg>
