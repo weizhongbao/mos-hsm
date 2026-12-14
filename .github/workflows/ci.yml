@@ -1,0 +1,166 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host-san:
+    name: Host selftests (ASan/UBSan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run mos & mos_common selftests
+        run: bash mos/tests/run_all.sh san
+
+  examples-cpp-decl:
+    name: Examples, C++ headers & C90 decl check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile examples in COOP and PREEMPT
+        run: |
+          mkdir -p build/examples
+          for k in COOP PREEMPT; do
+            for src in mos/examples/*.c mos/examples/walkbot/*.c; do
+              obj="build/examples/${k}_$(basename "$src" .c).o"
+              gcc -std=c99 -Wall -Wextra -Werror -DMOS_KERNEL=MOS_KERNEL_${k} \
+                  -I mos -I mos_common -I mos/examples/walkbot -c "$src" -o "$obj"
+            done
+          done
+      - name: Check C++11 header inclusion
+        run: |
+          for k in COOP PREEMPT; do
+            for hdr in mos/*.h mos/templates/*_template.h mos_common/*.h; do
+              case "$hdr" in
+                mos/mos_internal.h|mos/mos_conf.h|mos/mos_prof.h|mos_common/mos_common_conf.h) continue ;;
+              esac
+              printf '#include "%s"\n' "$hdr" | \
+                g++ -std=c++11 -Wall -Wextra -Werror -DMOS_KERNEL=MOS_KERNEL_${k} \
+                    -I . -I mos -I mos_common -I mos/templates -x c++ -fsyntax-only -
+            done
+            printf '#include "mos.h"\n#include "mos_prof.h"\n' | \
+              g++ -std=c++11 -Wall -Wextra -Werror -DMOS_KERNEL=MOS_KERNEL_${k} \
+                  -DMOS_ENABLE_PROF=1 -I mos -x c++ -fsyntax-only -
+          done
+      - name: Check -Wdeclaration-after-statement on core kernel
+        run: |
+          for k in COOP PREEMPT; do
+            gcc -std=c99 -Wall -Wextra -Wdeclaration-after-statement -Werror \
+                -DMOS_KERNEL=MOS_KERNEL_${k} -DMOS_ENABLE_HSM_HISTORY=1 \
+                -I mos -fsyntax-only mos/mos_core.c mos/mos_hsm.c mos/mos_coop.c mos/mos_preempt.c
+          done
+
+  cmake-build:
+    name: CMake (${{ matrix.kernel }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        kernel: [COOP, PREEMPT]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure and build
+        run: |
+          mkdir -p build/user_inc
+          printf '#define MOS_MAX_AO 12u\n' > build/user_inc/custom_mos_conf.h
+          printf '#define MOS_COMMON_ENABLE_RING 1u\n' > build/user_inc/custom_common_conf.h
+          cmake -S . -B build/cmake_${{ matrix.kernel }} \
+                -DMOS_KERNEL=${{ matrix.kernel }} \
+                -DMOS_USER_CONF_FILE=custom_mos_conf.h \
+                -DMOS_COMMON_USER_CONF_FILE=custom_common_conf.h \
+                -DCMAKE_C_FLAGS="-I${{ github.workspace }}/build/user_inc" \
+                -DMOS_ENABLE_WARNINGS=ON \
+                -DMOS_BUILD_TESTS=ON
+          cmake --build build/cmake_${{ matrix.kernel }} -j
+          ctest --test-dir build/cmake_${{ matrix.kernel }} -R '^mos_selftest$' --output-on-failure
+
+  arm-cortex-m:
+    name: ARM (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: cortex-m0
+            flags: -mcpu=cortex-m0 -mthumb
+          - name: cortex-m0plus
+            flags: -mcpu=cortex-m0plus -mthumb
+            run_templates: true
+          - name: cortex-m3-primask
+            flags: -mcpu=cortex-m3 -mthumb
+            check_dwt: true
+          - name: cortex-m3-basepri
+            flags: -mcpu=cortex-m3 -mthumb -DMOS_PORT_CRIT_MODE=1u -DMOS_PORT_NVIC_PRIO_BITS=4u -DMOS_PORT_BASEPRI_PRIO=5u -DMOS_PORT_CHECK_ISR_PRIO=1u
+            check_dwt: true
+          - name: cortex-m4-basepri-hardfp
+            flags: -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DMOS_PORT_CRIT_MODE=1u -DMOS_PORT_NVIC_PRIO_BITS=4u -DMOS_PORT_BASEPRI_PRIO=5u -DMOS_PORT_CHECK_ISR_PRIO=1u
+            check_dwt: true
+            check_cm7_errata: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install arm-none-eabi-gcc
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - name: Build mos and mos_common
+        run: |
+          mkdir -p build/arm
+          for k in COOP PREEMPT; do
+            for src in mos/*.c; do
+              arm-none-eabi-gcc ${{ matrix.flags }} -Os -std=c99 -Wall -Wextra -Wdeclaration-after-statement -Werror \
+                  -DMOS_KERNEL=MOS_KERNEL_${k} -DMOS_ENABLE_HSM_HISTORY=1 -I mos -I mos_common -c "$src" \
+                  -o "build/arm/${k}_$(basename "$src" .c).o"
+            done
+          done
+          for src in mos_common/*.c; do
+            arm-none-eabi-gcc ${{ matrix.flags }} -Os -std=c99 -Wall -Wextra -Wdeclaration-after-statement -Werror \
+                -I mos_common -c "$src" \
+                -o "build/arm/common_$(basename "$src" .c).o"
+          done
+      - name: Build service templates (Cortex-M0+)
+        if: matrix.run_templates == true
+        run: bash mos/tests/check_templates_arm.sh
+      - name: Check optional DWT profiler header (Cortex-M3/M4)
+        if: matrix.check_dwt == true
+        run: |
+          printf '#define MOS_CM_DWT_PROF_IMPLEMENTATION\n#define MOS_CM_DWT_CPU_HZ 72000000u\n#include "mos.h"\n#include "mos_cm_dwt_prof.h"\n' | \
+            arm-none-eabi-gcc ${{ matrix.flags }} -Os -std=c99 -Wall -Wextra -Wdeclaration-after-statement -Werror \
+                -DMOS_ENABLE_PROF=1 -I mos -I mos/templates/ports/cortex_m -x c -fsyntax-only -
+      - name: Check MOS_FAULT_HANDLER_DEFINE basic-asm trampoline
+        run: |
+          printf '#include "mos_fault_record.h"\nMOS_FAULT_HANDLER_DEFINE(Test_HardFault_Handler, MOS_FAULT_REASON_HARD_FAULT)\n' | \
+            arm-none-eabi-gcc ${{ matrix.flags }} -Os -std=c99 -Wall -Wextra -Werror \
+                -I mos_common -x c -c -o build/arm/fault_handler_test.o -
+      - name: Check Cortex-M7 r0p1 errata branch
+        if: matrix.check_cm7_errata == true
+        run: |
+          arm-none-eabi-gcc -mcpu=cortex-m7 -mthumb -Os -std=c99 -Wall -Wextra -Wdeclaration-after-statement -Werror \
+              -DMOS_KERNEL=MOS_KERNEL_PREEMPT -DMOS_PORT_CRIT_MODE=1u -DMOS_PORT_NVIC_PRIO_BITS=4u \
+              -DMOS_PORT_BASEPRI_PRIO=5u -DMOS_PORT_CHECK_ISR_PRIO=1u -DMOS_PORT_CM7_R0P1_ERRATA=1u \
+              -I mos -I mos_common -fsyntax-only mos/mos_core.c
+
+  line-endings:
+    name: LF line-ending check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject CRLF in source trees
+        run: |
+          python3 - << 'EOF'
+          import os, sys
+          bad = []
+          for dp, dns, fns in os.walk("."):
+              dns[:] = [d for d in dns if d not in (".git", "build")]
+              for fn in fns:
+                  p = os.path.join(dp, fn)
+                  with open(p, "rb") as fh:
+                      if b"\r" in fh.read():
+                          bad.append(p)
+          if bad:
+              print("CRLF detected:", "\n".join(bad), file=sys.stderr)
+              sys.exit(1)
+          print("OK: all files use LF")
+          EOF
