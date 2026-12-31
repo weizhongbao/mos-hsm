@@ -6,6 +6,12 @@
   <a href="README.md">简体中文</a> &nbsp;|&nbsp; <strong>English</strong>
 </p>
 
+<p align="center">
+  <a href="https://github.com/weizhongbao/mos-hsm/actions/workflows/ci.yml">
+    <img src="https://github.com/weizhongbao/mos-hsm/actions/workflows/ci.yml/badge.svg" alt="CI">
+  </a>
+</p>
+
 # mos-hsm
 
 A pure C99, statically allocated **Active Object (AO)** and **Hierarchical State Machine (HSM)** framework for resource-constrained microcontrollers — zero dynamic memory allocation across the core and utility library.

@@ -6,6 +6,12 @@
   <strong>简体中文</strong> &nbsp;|&nbsp; <a href="README_EN.md">English</a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/weizhongbao/mos-hsm/actions/workflows/ci.yml">
+    <img src="https://github.com/weizhongbao/mos-hsm/actions/workflows/ci.yml/badge.svg" alt="CI">
+  </a>
+</p>
+
 # mos-hsm
 
 纯 C99 编写的静态分配主动对象（Active Object, AO）与分层状态机（HSM）嵌入式框架，面向资源受限 MCU，零动态内存分配。
