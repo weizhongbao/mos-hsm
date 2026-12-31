@@ -388,7 +388,7 @@ int main(void)
         CHECK(scanned.write_sector == 1u && scanned.write_offset == 0u);
     }
 
-    /* 扫描槽数据遇到 IO 错误时退出该扇区扫描。 */
+    /* 扫描槽数据遇到 IO 错误时必须中止挂载并返回 MOS_FRB_ERR_IO。 */
     {
         mos_frb_t scanned;
         memset(g_mem, 0xFF, sizeof(g_mem));
@@ -402,9 +402,9 @@ int main(void)
         g_fail_full_read = 1u;
         CHECK(mos_frb_init(&scanned, &g_ops, (uint16_t)SECTOR_SIZE,
                            (uint16_t)SECTOR_COUNT, (uint16_t)DATA_SIZE) ==
-              MOS_FRB_OK);
+              MOS_FRB_ERR_IO);
         CHECK(g_fail_full_read == 0u);
-        CHECK(mos_frb_is_empty(&scanned));
+        CHECK(!scanned.initialized);
     }
 
     /* 有效候选槽不应被识别为半写记录。 */
@@ -435,7 +435,7 @@ int main(void)
         CHECK(scanned.write_seq == frb.records_per_sector + 3u);
     }
 
-    /* 候选槽头读取失败不应误判半写尾部。 */
+    /* 候选槽头读取失败必须中止挂载并返回 MOS_FRB_ERR_IO。 */
     {
         mos_frb_t scanned;
         uint32_t candidate = sizeof(mos_frb_sector_hdr_t) + frb.record_size;
@@ -451,12 +451,12 @@ int main(void)
         g_header_read_fail_at = 2u;
         CHECK(mos_frb_init(&scanned, &g_ops, (uint16_t)SECTOR_SIZE,
                            (uint16_t)SECTOR_COUNT, (uint16_t)DATA_SIZE) ==
-              MOS_FRB_OK);
+              MOS_FRB_ERR_IO);
         CHECK(g_header_read_fail_at == 0u);
-        CHECK(scanned.write_seq == 2u);
+        CHECK(!scanned.initialized);
     }
 
-    /* slot 1 头读取失败时，不将 next-sector slot 0 计作半写尾部。 */
+    /* slot 1 头读取失败时必须中止挂载并返回 MOS_FRB_ERR_IO。 */
     {
         mos_frb_t scanned;
         uint32_t i;
@@ -483,9 +483,9 @@ int main(void)
         g_header_read_fail_at = 2u;
         CHECK(mos_frb_init(&scanned, &g_ops, (uint16_t)SECTOR_SIZE,
                            (uint16_t)SECTOR_COUNT, (uint16_t)DATA_SIZE) ==
-              MOS_FRB_OK);
+              MOS_FRB_ERR_IO);
         CHECK(g_header_read_fail_at == 0u);
-        CHECK(scanned.write_seq == frb.records_per_sector + 1u);
+        CHECK(!scanned.initialized);
     }
 
     CHECK(recycle_case(1u) == 0);
