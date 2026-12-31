@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #ifndef MOS_FRB_H
 #define MOS_FRB_H
 
@@ -7,7 +7,7 @@
  * MOS Common — Flash 环形记录缓冲（FRB）
  * ============================================================
  *
- * 布局与 kit FRB 磁盘格式兼容：
+ * 磁盘布局：
  *   分区 → N 个等长扇区；每扇区：SectorHdr + Slot0..K；
  *   Slot = {seq, timestamp, flags, type} + data[data_size] + CRC16(MODBUS)
  *   + 4B 对齐填充。写满自动回卷覆盖最旧扇区；flags 初值 0xFF，

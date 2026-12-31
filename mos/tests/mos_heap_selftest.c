@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖堆分配/合并、边界条件、统计与损坏检测。
  * 构建：gcc -std=c99 -Wall -Wextra -Werror -I . mos_heap.c mos_heap_selftest.c -o mos_heap_selftest
  */

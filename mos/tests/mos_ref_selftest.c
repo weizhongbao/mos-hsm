@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖引用计数、弱句柄、失效与最后释放回调。
  * 构建：gcc -std=c99 -Wall -Wextra -Werror -I . mos_core.c mos_hsm.c mos_coop.c mos_preempt.c mos_pool.c mos_ref.c tests/mos_ref_selftest.c -o mos_ref_selftest
  */

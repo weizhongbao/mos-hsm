@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖 RS-485 模板的单槽邮箱、借用缓冲和收发完成路径；COOP、PREEMPT 共用。
  * 构建：gcc -std=c99 -Wall -Wextra -Werror -I mos -I mos/tests -DMOS_KERNEL=MOS_KERNEL_COOP|PREEMPT 内核四个 .c  *       mos/tests/mos_rs485_mailbox_selftest.c
  * ISR 接口按真实用法包在 mos_isr_enter/exit 里；排空用 test_drain()（PREEMPT 下 post 已同步运行）。

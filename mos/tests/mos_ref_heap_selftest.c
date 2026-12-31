@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖堆后端引用计数：分配参数校验、retain/release 生命周期、finalizer 单次回调、
  * 非法指针与异构魔数拒绝、publish 多订阅者分发与失败回滚、堆耗尽。
  * 构建：gcc -std=c99 -Wall -Wextra -Werror -I mos -I mos/tests \

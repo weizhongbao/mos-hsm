@@ -10,7 +10,7 @@
 - **模块边界**：保持 `mos_common/` 对 `mos/` 完全零依赖；可选配置宏必须使用 `#ifndef` 包裹默认值，方便通过 `MOS_USER_CONF_FILE` / `MOS_COMMON_USER_CONF_FILE`、`__has_include` 或 `-D` 在库外覆盖。
 - **双内核与 C++ 兼容**：内核或模板改动需同时检查 `MOS_KERNEL_COOP` 与 `MOS_KERNEL_PREEMPT`；新增公开头文件需补齐 `#ifdef __cplusplus extern "C"` 守卫。
 - **移植层兼容**：修改 `mos/mos_port.h` 或底层原子/汇编片段时，请兼顾 GCC / Clang、Arm Compiler 6 (`armclang`)、Arm Compiler 5 (`armcc`) 与 IAR (`__ICCARM__`)，并避免破坏 Cortex-M0 / M0+ / M23 等无 `CLZ` / `BASEPRI` / `LDREX` 核心的回退路径。
-- **许可头与换行符**：新增 `.c` / `.h` 文件首行统一添加 `/* SPDX-License-Identifier: MIT */`；全仓文本文件统一使用 **LF** 换行符（遵循 `.gitattributes`）。
+- **许可头与换行符**：新增 `.c` / `.h` 文件首行统一添加 `/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */`；全仓文本文件统一使用 **LF** 换行符（遵循 `.gitattributes`）。
 
 ## 提交前本地验证
 
@@ -50,4 +50,4 @@ bash mos/tests/check_templates_arm.sh
 
 ## 许可说明
 
-向本仓库提交贡献即表示你同意所提交代码在项目现有的 [MIT License](LICENSE) 下发布。
+向本仓库提交贡献即表示你同意所提交代码在项目现有的 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（`LicenseRef-MITNC-1.0`）下发布。

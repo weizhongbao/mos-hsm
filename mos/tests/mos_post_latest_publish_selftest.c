@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 最新值投递与尽力 publish 回归；COOP、PREEMPT 共用。
  *   gcc -std=c99 -Wall -Wextra -Werror -I . -DMOS_KERNEL=MOS_KERNEL_COOP \
  *       mos_core.c mos_hsm.c mos_coop.c mos_preempt.c tests/mos_post_latest_publish_selftest.c -o /tmp/mos_latest_publish_qv

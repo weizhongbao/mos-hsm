@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖 UART DMA 示例的 ISR 单生产者环、行切分与取帧所有权；COOP、PREEMPT 共用。
  * 构建：gcc -std=c99 -Wall -Wextra -Werror -I mos -I mos/tests -DMOS_KERNEL=MOS_KERNEL_COOP|PREEMPT 内核四个 .c  *       mos/tests/mos_uart_spsc_selftest.c
  */

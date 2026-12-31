@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* Build: gcc -std=c99 -Wall -Wextra -Werror -I . mos_pool_internal_cov_selftest.c -o mos_pool_internal_cov_selftest */
 #include <stdio.h>
 #include <string.h>

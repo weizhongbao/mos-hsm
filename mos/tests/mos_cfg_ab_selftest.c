@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖 A/B 配置页提交、回滚、校验和读写故障注入。
  * 构建：gcc -std=c99 -Wall -Wextra -Werror -I . -I ../mos_common mos_cfg_ab.c ../mos_common/mos_crc.c mos_cfg_ab_selftest.c -o mos_cfg_ab_selftest
  */

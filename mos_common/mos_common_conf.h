@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #ifndef MOS_COMMON_CONF_H
 #define MOS_COMMON_CONF_H
 
@@ -15,7 +15,7 @@
  *
  * 并发约定（各模块相同）：
  *   - 默认由一个 AO 独占，或调用方对同一对象的全部入口统一加锁
- *   - mos_ring 是例外：允许 ISR 单生产者 + AO 单消费者，无需锁
+ *   - mos_ring 与 mos_ping_pong 是例外：允许 ISR 单生产者 + AO 单消费者，无需额外外层锁
  *   - 不要把同一对象同时交给多个抢占上下文直接改
  * ============================================================
  */

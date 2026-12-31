@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /*
  * ============================================================
  * MOS 抢占式调度器（PREEMPT，mos_preempt.c）

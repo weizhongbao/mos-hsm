@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /*
  * 主机侧自测：覆盖 ring / crc / framer / supervisor。
  * 构建：cd mos_common && gcc -std=c99 -Wall -Wextra -Werror -I . tests/mos_common_selftest.c mos_crc.c mos_framer.c mos_ring.c mos_supervisor.c -o mos_common_selftest

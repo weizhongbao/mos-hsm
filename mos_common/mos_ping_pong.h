@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #ifndef MOS_PING_PONG_H
 #define MOS_PING_PONG_H
 
@@ -36,6 +36,10 @@ extern "C" {
 #if defined(__CC_ARM)
 #define MOS_PP_CRIT_ENTER(key_) uint32_t key_ = (uint32_t)__disable_irq(); MOS_COMMON_MEMORY_BARRIER()
 #define MOS_PP_CRIT_EXIT(key_)  do { MOS_COMMON_MEMORY_BARRIER(); if((key_) == 0u) { __enable_irq(); } } while(0)
+#elif defined(__ICCARM__)
+#include <intrinsics.h>
+#define MOS_PP_CRIT_ENTER(key_) uint32_t key_ = (uint32_t)__get_PRIMASK(); __disable_interrupt(); MOS_COMMON_MEMORY_BARRIER()
+#define MOS_PP_CRIT_EXIT(key_)  do { MOS_COMMON_MEMORY_BARRIER(); __set_PRIMASK(key_); } while(0)
 #elif (defined(__GNUC__) || defined(__clang__) || \
        (defined(__ARMCC_VERSION) && (__ARMCC_VERSION >= 6010050))) && \
       (defined(__ARM_ARCH_6M__) || defined(__ARM_ARCH_8M_BASE__))

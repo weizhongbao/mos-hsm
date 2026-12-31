@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #error "复制到工程后逐个实现硬件停止/启动，再删除本行"
 
 #include "../../mos_adc_service_template.h"

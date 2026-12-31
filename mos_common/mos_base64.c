@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /*
  * RFC4648 Base64：3 字节→4 字符；解码校验填充与字母表。
  */

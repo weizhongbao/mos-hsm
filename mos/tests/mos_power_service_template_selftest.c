@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖 TRY_SLEEP 排队后同步 hold 的竞态；COOP、PREEMPT 共用。 */
 #include "mos.h"
 #include "mos_test_util.h"

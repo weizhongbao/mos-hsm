@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 随机压力测试：确定性 xorshift32 种子 1..STRESS_SEEDS，每个种子执行 STRESS_OPS 次随机操作，
  * 用独立的事件模型核对内核行为；COOP、PREEMPT 共用。构建：
  *   gcc -std=c99 -Wall -Wextra -Werror -I mos -I mos/tests -DMOS_KERNEL=MOS_KERNEL_COOP|PREEMPT \

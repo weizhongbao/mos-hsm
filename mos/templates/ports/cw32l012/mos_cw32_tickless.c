@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /** @file mos_cw32_tickless.c
  * @brief SysTick 可变唤醒 + BTIM2 10kHz 自由运行计时，仅普通 Sleep。
  * HCLK=PCLK=96MHz；不支持运行期改频/STOP，不影响 BTIM1 DAC 触发。

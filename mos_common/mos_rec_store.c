@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #include "mos_rec_store.h"
 
 #if MOS_COMMON_ENABLE_REC_STORE

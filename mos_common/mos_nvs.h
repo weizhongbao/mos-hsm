@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #ifndef MOS_NVS_H
 #define MOS_NVS_H
 
@@ -41,8 +41,9 @@ extern "C" {
 #define MOS_NVS_INIT_BAD_REGION 1 /* 1=mount 遇坏布局可抢救 */
 #endif
 
-#define MOS_NVS_MAGIC_ID    0xFFFEu        /* 保留 id：存区魔数 */
-#define MOS_NVS_MAGIC_VALUE 0x4E565321u    /* "NVS!" */
+/* 核心层唯一保留 id：close/gc_done 标记，write/delete 拒绝。
+ * 分区魔数/版本等元信息归应用层（任选一个用户 id，如 0xFFFE）。 */
+#define MOS_NVS_RESERVED_ID 0xFFFFu
 
 enum
 {
@@ -53,9 +54,7 @@ enum
     MOS_NVS_ERR_NOT_FOUND = -4, /* id 不存在或已删 */
     MOS_NVS_ERR_CRC = -5,       /* 数据/ATE CRC 失败 */
     MOS_NVS_ERR_NOT_READY = -6, /* 未 mount 成功 */
-    MOS_NVS_ERR_STORAGE = -7,   /* 布局/几何异常 */
-    MOS_NVS_ERR_MOUNT = -8      /* 挂载失败/魔数不符；不自动格式化，由应用决定是否
-                                   mos_nvs_format */
+    MOS_NVS_ERR_STORAGE = -7    /* 布局/几何异常 */
 };
 
 /* ops：offset 相对 NVS 区起点；返回 0 成功，非 0 失败。 */
@@ -90,13 +89,13 @@ typedef struct
 
 #if MOS_COMMON_ENABLE_NVS
 
-/* 绑定 ops/几何并挂载；参数错误返回 MOS_NVS_ERR_ARG，挂载失败返回
- * MOS_NVS_ERR_MOUNT；注：当 MOS_NVS_INIT_BAD_REGION=1 时坏布局会按宏策略重整。 */
+/* 绑定 ops/几何并挂载，不读写任何应用数据条目。挂载错误原样返回：
+ * MOS_NVS_ERR_STORAGE=布局损坏（调用方可 format），IO 等其他错误不应擦库。 */
 int mos_nvs_init(mos_nvs_t *fs, const mos_nvs_ops_t *ops,
                  uint16_t sector_size, uint16_t sector_count,
                  uint8_t write_block_size, uint8_t erase_value);
 
-/* 扫描布局进入 ready；不自动格式化或写入魔数。 */
+/* 扫描布局进入 ready；坏区处理见 MOS_NVS_INIT_BAD_REGION。 */
 int mos_nvs_mount(mos_nvs_t *fs);
 
 /* 擦全部扇区并重建空布局（破坏性）。 */
@@ -106,7 +105,7 @@ int mos_nvs_format(mos_nvs_t *fs);
 int mos_nvs_clear(mos_nvs_t *fs);
 
 /*
- * 写/覆盖 id（0xFFFF 为内部保留 ID，返回 MOS_NVS_ERR_ARG）：
+ * 写/覆盖 id（MOS_NVS_RESERVED_ID 返回 MOS_NVS_ERR_ARG）：
  * 成功返回写入用户字节数；len=0 表示删除写；同内容同长度可短路为无擦写。
  */
 int32_t mos_nvs_write(mos_nvs_t *fs, uint16_t id, const void *data, size_t len);
@@ -133,7 +132,7 @@ size_t  mos_nvs_sector_max_data_size(mos_nvs_t *fs);
 /* 主动关闭当前扇区并切到下一扇区（触发 GC 路径）。 */
 int     mos_nvs_sector_use_next(mos_nvs_t *fs);
 
-/* 若不存在则写入 default；已存在则原样保留。成功返回 0（已存在）或 1（新写入），负数为错误。 */
+/* 若不存在则写入 default；已存在则原样保留。成功返回 0（新写入）或 1（已存在），负数为错误。 */
 int32_t mos_nvs_init_param(mos_nvs_t *fs, uint16_t id, const void *default_data,
                            size_t default_len);
 

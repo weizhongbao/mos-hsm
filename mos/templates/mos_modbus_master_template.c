@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #include "mos_modbus_master_template.h"
 #include "../../mos_common/mos_common_conf.h"
 
@@ -173,7 +173,6 @@ static bool mbm_validate_rsp(mos_modbus_master_template_t *ctx)
 {
     int rc;
     uint8_t exc = 0u;
-    uint16_t qty = 0u;
     uint8_t fc;
 
     if(ctx == NULL)
@@ -206,20 +205,14 @@ static bool mbm_validate_rsp(mos_modbus_master_template_t *ctx)
                                                   : MOS_MODBUS_FC_READ_INPUT;
             rc = mos_modbus_parse_read_regs(ctx->rx_buf, ctx->rx_len,
                                             ctx->slave_addr, fc, ctx->values,
-                                            MBM_REG_MAX, &qty, &exc);
+                                            MBM_REG_MAX, ctx->req_qty, &exc);
             ctx->last_exception = exc;
             mbm_map_parse_err(ctx, rc);
             if(rc != MOS_MODBUS_OK)
             {
                 return false;
             }
-            if(qty != ctx->req_qty)
-            {
-                ctx->last_error = MBM_ERR_FORMAT;
-                ctx->format_error_count++;
-                return false;
-            }
-            ctx->value_count = qty;
+            ctx->value_count = ctx->req_qty;
             break;
 
         case MBM_OP_WRITE_COIL:

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /*
  * ============================================================
  * MOS Common — NVS（Zephyr NVS / Laczen 算法移植）
@@ -246,7 +246,7 @@ static int32_t nvs_close_ate_valid(mos_nvs_t *fs, const mos_nvs_ate_t *entry)
     size_t ate_size = nvs_al_size(fs, sizeof(mos_nvs_ate_t));
 
     if (!nvs_ate_valid(fs, (uint32_t)(fs->sector_size - ate_size), entry) ||
-        (entry->len != 0u) || (entry->id != 0xFFFFu)) {
+        (entry->len != 0u) || (entry->id != MOS_NVS_RESERVED_ID)) {
         return 0;
     }
     if (entry->offset >= (uint16_t)(fs->sector_size - ate_size)) {
@@ -273,7 +273,7 @@ static int32_t nvs_flash_ate_wrt(mos_nvs_t *fs, const mos_nvs_ate_t *entry)
     }
 #if MOS_NVS_LOOKUP_CACHE
     /* 0xFFFF 为特殊标识，不进缓存。 */
-    if (entry->id != 0xFFFFu) {
+    if (entry->id != MOS_NVS_RESERVED_ID) {
         fs->lookup_cache[nvs_lookup_cache_pos(entry->id)] = fs->ate_wra;
     }
 #endif
@@ -395,7 +395,7 @@ static int32_t nvs_sector_close(mos_nvs_t *fs)
     uint32_t saved_ate_wra = fs->ate_wra;
     int32_t rc;
 
-    close_ate.id = 0xFFFFu;
+    close_ate.id = MOS_NVS_RESERVED_ID;
     close_ate.len = 0u;
     close_ate.offset = (uint16_t)((fs->ate_wra + ate_size) & ADDR_OFFS_MASK);
     close_ate.part = 0xFFu;
@@ -417,7 +417,7 @@ static int32_t nvs_sector_close(mos_nvs_t *fs)
 static int32_t nvs_add_gc_done_ate(mos_nvs_t *fs)
 {
     mos_nvs_ate_t gc_done_ate;
-    gc_done_ate.id = 0xFFFFu;
+    gc_done_ate.id = MOS_NVS_RESERVED_ID;
     gc_done_ate.len = 0u;
     gc_done_ate.part = 0xFFu;
     gc_done_ate.offset = (uint16_t)(fs->data_wra & ADDR_OFFS_MASK);
@@ -765,7 +765,7 @@ static int32_t nvs_startup(mos_nvs_t *fs)
                 goto end;
             }
             if (nvs_ate_valid(fs, addr, &gc_done_ate) &&
-                (gc_done_ate.id == 0xFFFFu) && (gc_done_ate.len == 0u)) {
+                (gc_done_ate.id == MOS_NVS_RESERVED_ID) && (gc_done_ate.len == 0u)) {
                 gc_done_marker = true;
                 break;
             }
@@ -875,7 +875,7 @@ static int32_t nvs_lookup_cache_rebuild(mos_nvs_t *fs)
         }
 
         cache_entry = &fs->lookup_cache[nvs_lookup_cache_pos(ate.id)];
-        if ((ate.id != 0xFFFFu) &&
+        if ((ate.id != MOS_NVS_RESERVED_ID) &&
             (*cache_entry == MOS_NVS_LOOKUP_CACHE_NO_ADDR) &&
             nvs_ate_valid(fs, ate_addr, &ate)) {
             *cache_entry = ate_addr;
@@ -928,9 +928,6 @@ int mos_nvs_init(mos_nvs_t *fs, const mos_nvs_ops_t *ops,
 {
     int st;
     size_t ate_size;
-    int32_t len;
-    int32_t wrc;
-    uint32_t magic = MOS_NVS_MAGIC_VALUE;
 
     if (fs == NULL) {
         return MOS_NVS_ERR_ARG;
@@ -959,25 +956,12 @@ int mos_nvs_init(mos_nvs_t *fs, const mos_nvs_ops_t *ops,
     fs->ready = false;
     nvs_fs_reset(fs);
 
-    /* 初始化只挂载；格式化由应用显式决定。 */
+    /* 初始化只挂载；分区魔数与格式化策略均由应用层决定。 */
     st = mos_nvs_mount(fs);
     if (st != MOS_NVS_OK) {
         fs->ready = false;
-        return MOS_NVS_ERR_MOUNT;
     }
-
-    len = mos_nvs_read(fs, MOS_NVS_MAGIC_ID, &magic, sizeof(magic));
-    if (len == (int32_t)sizeof(magic)) {
-        if (magic == MOS_NVS_MAGIC_VALUE) {
-            return MOS_NVS_OK;
-        }
-    } else if (len == MOS_NVS_ERR_NOT_FOUND) {
-        wrc = mos_nvs_write(fs, MOS_NVS_MAGIC_ID, &magic, sizeof(magic));
-        return (wrc < 0) ? (int)wrc : MOS_NVS_OK;
-    }
-    /* 魔数异常后保持未就绪，避免应用处置前继续读写存储。 */
-    fs->ready = false;
-    return MOS_NVS_ERR_MOUNT;
+    return st;
 }
 
 static bool nvs_geom_valid(const mos_nvs_t *fs)
@@ -1017,8 +1001,6 @@ int mos_nvs_mount(mos_nvs_t *fs)
 int mos_nvs_format(mos_nvs_t *fs)
 {
     int st;
-    int32_t wrc;
-    uint32_t magic = MOS_NVS_MAGIC_VALUE;
     size_t total;
 
     if ((fs == NULL) || !nvs_ops_ok(&fs->ops) || !nvs_geom_valid(fs)) {
@@ -1033,16 +1015,7 @@ int mos_nvs_format(mos_nvs_t *fs)
     }
 
     nvs_fs_reset(fs);
-    st = mos_nvs_mount(fs);
-    if (st != MOS_NVS_OK) {
-        return st;
-    }
-
-    wrc = mos_nvs_write(fs, MOS_NVS_MAGIC_ID, &magic, sizeof(magic));
-    if (wrc < 0) {
-        return (int)wrc;
-    }
-    return MOS_NVS_OK;
+    return mos_nvs_mount(fs);
 }
 
 int mos_nvs_clear(mos_nvs_t *fs)
@@ -1082,7 +1055,7 @@ int32_t mos_nvs_write(mos_nvs_t *fs, uint16_t id, const void *data, size_t len)
     if ((fs == NULL) || !fs->ready) {
         return nvs_err(MOS_NVS_ERR_NOT_READY);
     }
-    if ((id == 0xFFFFu) || ((len > 0u) && (data == NULL)) ||
+    if ((id == MOS_NVS_RESERVED_ID) || ((len > 0u) && (data == NULL)) ||
         (len > (size_t)(UINT16_MAX - MOS_NVS_DATA_CRC_SIZE))) {
         return nvs_err(MOS_NVS_ERR_ARG);
     }
@@ -1205,7 +1178,7 @@ int32_t mos_nvs_read_hist(mos_nvs_t *fs, uint16_t id, void *data, size_t len,
     if ((fs == NULL) || !fs->ready) {
         return nvs_err(MOS_NVS_ERR_NOT_READY);
     }
-    if ((id == 0xFFFFu) || ((len > 0u) && (data == NULL))) {
+    if ((id == MOS_NVS_RESERVED_ID) || ((len > 0u) && (data == NULL))) {
         return nvs_err(MOS_NVS_ERR_ARG);
     }
 
@@ -1293,7 +1266,7 @@ int32_t mos_nvs_read_hist_len(mos_nvs_t *fs, uint16_t id, uint16_t cnt)
     if ((fs == NULL) || !fs->ready) {
         return nvs_err(MOS_NVS_ERR_NOT_READY);
     }
-    if (id == 0xFFFFu) {
+    if (id == MOS_NVS_RESERVED_ID) {
         return nvs_err(MOS_NVS_ERR_ARG);
     }
 
@@ -1389,7 +1362,7 @@ int32_t mos_nvs_calc_free_space(mos_nvs_t *fs)
             }
             if (step_ate.len == 0u) {
                 /* gc_done (id=0xFFFF) 始终占位；用户删除墓碑仅在仍是最新时占位。 */
-                if ((step_ate.id == 0xFFFFu) || (wlk_prev_addr == step_prev_addr)) {
+                if ((step_ate.id == MOS_NVS_RESERVED_ID) || (wlk_prev_addr == step_prev_addr)) {
                     used = ate_size;
                 }
             } else if (wlk_prev_addr == step_prev_addr) {

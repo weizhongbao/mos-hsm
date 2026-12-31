@@ -1,6 +1,7 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #include "mos_log.h"
 #include "mos_fmt.h"
+#include "mos_port.h"
 
 #include <string.h>
 
@@ -162,26 +163,32 @@ static bool log_tag_is_filtered(const char *tag)
 /* 初始化日志模块：绑定输出回调，恢复全局 INFO 等级并清空 TAG 配置。 */
 void mos_log_init(mos_log_output_fn_t output_fn)
 {
+    mos_crit_token_t key = mos_critical_enter_save();
     s_output_fn = output_fn;
     s_timestamp_fn = NULL;
     s_global_level = MOS_LOG_LEVEL_INFO;
     memset(s_tag_levels, 0, sizeof(s_tag_levels));
     memset(s_tag_filters, 0, sizeof(s_tag_filters));
     s_tag_filter_count = 0u;
+    mos_critical_exit_restore(key);
 }
 
 /* 设置时间戳回调；NULL 表示日志行不带时间戳。 */
 void mos_log_set_timestamp(mos_log_timestamp_fn_t fn)
 {
+    mos_crit_token_t key = mos_critical_enter_save();
     s_timestamp_fn = fn;
+    mos_critical_exit_restore(key);
 }
 
 /* 设置全局日志上限；高于新上限的 TAG 等级随之夹回。 */
 void mos_log_set_level(uint8_t level)
 {
+    mos_crit_token_t key;
     uint8_t i;
 
     if (level > MOS_LOG_LEVEL_DEBUG) { level = MOS_LOG_LEVEL_DEBUG; }
+    key = mos_critical_enter_save();
     s_global_level = level;
 
     /* 全局降低后，高于上限的 TAG 等级被夹回上限 */
@@ -192,12 +199,16 @@ void mos_log_set_level(uint8_t level)
             s_tag_levels[i].level = level;
         }
     }
+    mos_critical_exit_restore(key);
 }
 
 /* 读取当前全局日志等级。 */
 uint8_t mos_log_get_level(void)
 {
-    return s_global_level;
+    mos_crit_token_t key = mos_critical_enter_save();
+    uint8_t level = s_global_level;
+    mos_critical_exit_restore(key);
+    return level;
 }
 
 /* 原样输出字符串；未绑定输出回调或空串时直接返回。 */
@@ -263,44 +274,66 @@ void mos_log_hex(const void *data, uint16_t len)
 /* 设置/更新 TAG 专属等级；不得超过全局上限，表满或参数非法返回 false。 */
 bool mos_log_set_tag_level(const char *tag, uint8_t level)
 {
+    mos_crit_token_t key;
     log_tag_config_t *entry;
 
     if (tag == NULL || tag[0] == '\0' || level > MOS_LOG_LEVEL_DEBUG) { return false; }
-    if (level > s_global_level) { return false; } /* TAG 不可超过全局上限 */
+    key = mos_critical_enter_save();
+    if (level > s_global_level)
+    {
+        mos_critical_exit_restore(key);
+        return false; /* TAG 不可超过全局上限 */
+    }
 
     entry = log_find_tag_config(s_tag_levels, MOS_LOG_MAX_TAG_LEVELS, tag);
     if (entry != NULL)
     {
         entry->level = level;
+        mos_critical_exit_restore(key);
         return true;
     }
 
     entry = log_alloc_tag_config(s_tag_levels, MOS_LOG_MAX_TAG_LEVELS);
-    if (entry == NULL) { return false; }
+    if (entry == NULL)
+    {
+        mos_critical_exit_restore(key);
+        return false;
+    }
 
     log_copy_tag(entry->tag, tag);
     entry->level = level;
     entry->in_use = 1u;
+    mos_critical_exit_restore(key);
     return true;
 }
 
 /* 移除 TAG 专属等级，恢复跟随全局；不存在返回 false。 */
 bool mos_log_remove_tag_level(const char *tag)
 {
+    mos_crit_token_t key;
     log_tag_config_t *entry;
 
     if (tag == NULL || tag[0] == '\0') { return false; }
+    key = mos_critical_enter_save();
     entry = log_find_tag_config(s_tag_levels, MOS_LOG_MAX_TAG_LEVELS, tag);
-    if (entry == NULL) { return false; }
+    if (entry == NULL)
+    {
+        mos_critical_exit_restore(key);
+        return false;
+    }
 
     memset(entry, 0, sizeof(*entry));
+    mos_critical_exit_restore(key);
     return true;
 }
 
 /* 读取 TAG 的生效等级（专属覆盖优先，否则全局）。 */
 uint8_t mos_log_get_tag_level(const char *tag)
 {
-    return log_effective_level(tag);
+    mos_crit_token_t key = mos_critical_enter_save();
+    uint8_t level = log_effective_level(tag);
+    mos_critical_exit_restore(key);
+    return level;
 }
 
 /* ── TAG 过滤 ── */
@@ -308,50 +341,70 @@ uint8_t mos_log_get_tag_level(const char *tag)
 /* 把 TAG 加入白名单；已在表中视为成功，表满返回 false。 */
 bool mos_log_add_tag_filter(const char *tag)
 {
+    mos_crit_token_t key;
     log_tag_config_t *entry;
 
     if (tag == NULL || tag[0] == '\0') { return false; }
+    key = mos_critical_enter_save();
 
     /* 不重复添加 */
     if (log_find_tag_config(s_tag_filters, MOS_LOG_MAX_TAG_FILTERS, tag) != NULL)
     {
+        mos_critical_exit_restore(key);
         return true;
     }
 
     entry = log_alloc_tag_config(s_tag_filters, MOS_LOG_MAX_TAG_FILTERS);
-    if (entry == NULL) { return false; }
+    if (entry == NULL)
+    {
+        mos_critical_exit_restore(key);
+        return false;
+    }
 
     log_copy_tag(entry->tag, tag);
     entry->in_use = 1u;
     s_tag_filter_count++;
+    mos_critical_exit_restore(key);
     return true;
 }
 
 /* 把 TAG 移出白名单；不存在返回 false。 */
 bool mos_log_remove_tag_filter(const char *tag)
 {
+    mos_crit_token_t key;
     log_tag_config_t *entry;
 
     if (tag == NULL || tag[0] == '\0') { return false; }
+    key = mos_critical_enter_save();
     entry = log_find_tag_config(s_tag_filters, MOS_LOG_MAX_TAG_FILTERS, tag);
-    if (entry == NULL) { return false; }
+    if (entry == NULL)
+    {
+        mos_critical_exit_restore(key);
+        return false;
+    }
 
     memset(entry, 0, sizeof(*entry));
     s_tag_filter_count--;
+    mos_critical_exit_restore(key);
     return true;
 }
 
 /* 清空 TAG 白名单；空表表示放行所有 TAG。 */
 void mos_log_clear_tag_filters(void)
 {
+    mos_crit_token_t key = mos_critical_enter_save();
     memset(s_tag_filters, 0, sizeof(s_tag_filters));
     s_tag_filter_count = 0u;
+    mos_critical_exit_restore(key);
 }
 
 /* 读取白名单中的 TAG 数。 */
 uint8_t mos_log_get_filter_count(void)
 {
-    return s_tag_filter_count;
+    mos_crit_token_t key = mos_critical_enter_save();
+    uint8_t count = s_tag_filter_count;
+    mos_critical_exit_restore(key);
+    return count;
 }
 
 /* ── 格式化输出 ── */
@@ -396,26 +449,31 @@ static void log_append(char *buf, int *len, const char *fmt, ...)
 /* 输出一条带前缀的日志：依次过全局/TAG 等级与白名单，拼 "时间 等级 [TAG] 正文" 后写出。 */
 void mos_log_output(uint8_t level, const char *tag, const char *fmt, ...)
 {
-    char   buf[LOG_BUF_SIZE];
-    int    len = 0;
-    int    remain;
-    va_list ap;
+    char                   buf[LOG_BUF_SIZE];
+    int                    len = 0;
+    int                    remain;
+    va_list                ap;
+    mos_crit_token_t       key;
+    mos_log_output_fn_t    output_fn;
+    mos_log_timestamp_fn_t timestamp_fn;
+    bool                   allowed;
 
-    if (s_output_fn == NULL || fmt == NULL) { return; }
+    if (fmt == NULL) { return; }
     if (level == MOS_LOG_LEVEL_OFF || level > MOS_LOG_LEVEL_DEBUG) { return; }
 
-    /* 全局上限 + TAG 收紧 */
-    if (level > log_effective_level(tag)) { return; }
-
-    /* 白名单过滤 */
-    if (!log_tag_is_filtered(tag)) { return; }
+    key = mos_critical_enter_save();
+    output_fn = s_output_fn;
+    timestamp_fn = s_timestamp_fn;
+    allowed = (output_fn != NULL) && (level <= log_effective_level(tag)) && log_tag_is_filtered(tag);
+    mos_critical_exit_restore(key);
+    if (!allowed) { return; }
 
     /* ── 拼装一行：时间戳 等级 [TAG] 正文 ── */
 
     /* 时间戳 */
-    if (s_timestamp_fn != NULL)
+    if (timestamp_fn != NULL)
     {
-        uint32_t ms = s_timestamp_fn();
+        uint32_t ms = timestamp_fn();
         uint32_t sec = ms / 1000u;
         uint32_t mmm = ms % 1000u;
 
@@ -459,6 +517,6 @@ void mos_log_output(uint8_t level, const char *tag, const char *fmt, ...)
         {
             buf[len] = '\0';
         }
-        s_output_fn((const uint8_t *)buf, (uint16_t)len);
+        output_fn((const uint8_t *)buf, (uint16_t)len);
     }
 }

@@ -59,7 +59,7 @@ mos-hsm/
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 ├── SECURITY.md
-└── LICENSE                  # MIT License (replace <COPYRIGHT HOLDER> before publishing)
+└── LICENSE                  # MIT + NO CLAUDE License (MITNC-1.0)
 ```
 
 ## Quick Start (Host)
@@ -201,4 +201,4 @@ int main(void) {
 
 - Version macro: `MOS_VERSION_STR` (`"0.1.0"`), defined in `mos/mos.h`.
 - When `MOS_ENABLE_HSM_HISTORY=1`, always supply the buffer length via `mos_ao_cfg_t.hist_len`, `mos_ao_comp_init_hist()`, or `mos_hsm_hist_bind()` (prefer the compile-time-checked `MOS_HSM_HIST_BIND_ARR()`).
-- Licensed under the [MIT License](LICENSE). Replace `<COPYRIGHT HOLDER>` in `LICENSE` with your name or organization before pushing publicly.
+- Licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) (`SPDX-License-Identifier: LicenseRef-MITNC-1.0`, source-available; grants MIT-style rights including commercial use to everyone except Excluded Parties defined in Section 2).

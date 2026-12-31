@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 多电机（双腿）行走机器人：正交组件模式端到端验证。
  *   robot AO = 容器 HSM：TOP -> {off, stand, walk{wk_l, wk_r}, estop}
  *     - ESTOP 声明在 TOP（超状态捕获，任意子态可达 estop）

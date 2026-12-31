@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* trace→log 桥接自测；COOP、PREEMPT 共用。
  * 构建：gcc -std=c99 -Wall -Wextra -Werror -I mos -DMOS_LOG_COMPILE_LEVEL=4 -DMOS_KERNEL=MOS_KERNEL_COOP|PREEMPT  *       mos/mos_core.c mos/mos_hsm.c mos/mos_coop.c mos/mos_preempt.c mos/mos_fmt.c mos/mos_log.c  *       mos/mos_log_trace.c mos/tests/mos_log_trace_selftest.c
  */

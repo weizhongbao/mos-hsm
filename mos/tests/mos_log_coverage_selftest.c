@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖日志等级、TAG 白名单、过滤、格式化和截断边界。
  * 构建：gcc -std=c99 -Wall -Wextra -Werror -I . mos_fmt.c mos_log.c mos_log_coverage_selftest.c -o mos_log_coverage_selftest
  */

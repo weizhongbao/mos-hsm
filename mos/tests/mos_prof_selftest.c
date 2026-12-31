@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖 mos_prof：dispatch RTC 聚合、超阈值环形缓冲与 on_overrun 钩子。
  * 构建需 -DMOS_ENABLE_PROF=1，并由本文件提供 mos_port_prof_* 桩。
  */

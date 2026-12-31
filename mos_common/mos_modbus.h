@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #ifndef MOS_MODBUS_H
 #define MOS_MODBUS_H
 
@@ -91,9 +91,10 @@ int mos_modbus_parse_read_bits(const uint8_t *adu, uint16_t len, uint8_t unit,
                                uint8_t fc, uint8_t *bits, uint16_t max_bytes,
                                uint16_t expect_qty, uint8_t *exc_out);
 
+/* expect_qty 是本次请求的寄存器数（1..125），max_qty 是输出容量。 */
 int mos_modbus_parse_read_regs(const uint8_t *adu, uint16_t len, uint8_t unit,
                                uint8_t fc, uint16_t *values, uint16_t max_qty,
-                               uint16_t *out_qty, uint8_t *exc_out);
+                               uint16_t expect_qty, uint8_t *exc_out);
 
 /* 写单线圈响应：回显 addr + 0xFF00/0x0000。 */
 int mos_modbus_parse_write_coil(const uint8_t *adu, uint16_t len, uint8_t unit,

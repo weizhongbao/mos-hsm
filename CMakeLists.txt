@@ -29,8 +29,9 @@ endif()
 option(MOS_BUILD_TESTS "Enable host CTest integration" ${_mos_is_top_level})
 
 # --- mos_core: AO + HSM 内核与可选运行时组件（未启用的功能与另一内核编译为空） ---
+# 注意：mos_log_trace.c（强符号覆盖 trace/assert）与 mos_cal_service.c（依赖 mos_common）
+# 拆分为独立按需目标，避免默认破坏 weak 停机契约或引入多余依赖。
 add_library(mos_core STATIC
-    mos/mos_cal_service.c
     mos/mos_cfg_ab.c
     mos/mos_coop.c
     mos/mos_core.c
@@ -38,7 +39,6 @@ add_library(mos_core STATIC
     mos/mos_heap.c
     mos/mos_hsm.c
     mos/mos_log.c
-    mos/mos_log_trace.c
     mos/mos_pool.c
     mos/mos_preempt.c
     mos/mos_prof.c
@@ -98,8 +98,21 @@ add_library(mos_common STATIC
 )
 add_library(mos::common ALIAS mos_common)
 
-# mos/mos_cal_service.h 引用 mos_common/mos_calendar.h
-target_link_libraries(mos_core PUBLIC mos::common)
+# --- mos_log_trace: 可选 trace->log 桥接（强符号覆盖内核 weak trace/overflow/assert 钩子） ---
+add_library(mos_log_trace STATIC EXCLUDE_FROM_ALL
+    mos/mos_log_trace.c
+)
+target_link_libraries(mos_log_trace PUBLIC mos::core)
+target_compile_features(mos_log_trace PUBLIC c_std_99)
+add_library(mos::log_trace ALIAS mos_log_trace)
+
+# --- mos_cal_service: 可选日历服务（按需链接，依赖 mos_common/mos_calendar.h） ---
+add_library(mos_cal_service STATIC EXCLUDE_FROM_ALL
+    mos/mos_cal_service.c
+)
+target_link_libraries(mos_cal_service PUBLIC mos::core mos::common)
+target_compile_features(mos_cal_service PUBLIC c_std_99)
+add_library(mos::cal_service ALIAS mos_cal_service)
 
 target_include_directories(mos_common
     PUBLIC
@@ -150,7 +163,7 @@ foreach(_tpl IN LISTS MOS_TEMPLATE_NAMES)
 endforeach()
 
 if(MOS_ENABLE_WARNINGS AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-    foreach(_tgt IN ITEMS mos_core mos_common ${MOS_TEMPLATE_NAMES})
+    foreach(_tgt IN ITEMS mos_core mos_log_trace mos_cal_service mos_common ${MOS_TEMPLATE_NAMES})
         target_compile_options(${_tgt} PRIVATE -Wall -Wextra)
     endforeach()
 endif()

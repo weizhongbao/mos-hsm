@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖 AO 正交组件注册表：注册校验（参数/重复/槽满）、mos_start 自动启动顺序、
  * mos_ao_comp_dispatch 扇出顺序与未启动跳过、mos_ao_comp_count、
  * 以及“已启动 AO 上注册立即启动 / 容器 ENTRY 内注册”两条路径；COOP、PREEMPT 共用。

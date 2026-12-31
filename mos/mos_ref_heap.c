@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #include "mos_ref_heap.h"
 #include "mos_internal.h"
 #include "mos_port.h"

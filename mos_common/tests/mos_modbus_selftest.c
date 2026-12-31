@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #include "mos_modbus.h"
 
 #include <stdio.h>
@@ -131,7 +131,6 @@ int main(void)
     uint8_t adu[64];
     uint16_t len;
     uint16_t vals[4];
-    uint16_t qty = 0u;
     uint8_t exc = 0u;
     uint16_t wr[2] = { 0x1234u, 0x5678u };
     uint8_t bits[4];
@@ -145,9 +144,13 @@ int main(void)
         uint8_t rsp[] = { 1u, 0x03u, 4u, 0x12u, 0x34u, 0x56u, 0x78u, 0u, 0u };
         uint16_t n = mos_modbus_adu_append_crc(rsp, 7u, sizeof(rsp));
         CHECK(n == 9u);
-        CHECK(mos_modbus_parse_read_regs(rsp, n, 1u, 0x03u, vals, 4u, &qty,
+        CHECK(mos_modbus_parse_read_regs(rsp, n, 1u, 0x03u, vals, 4u, 2u,
                                          &exc) == MOS_MODBUS_OK);
-        CHECK(qty == 2u && vals[0] == 0x1234u && vals[1] == 0x5678u);
+        CHECK(vals[0] == 0x1234u && vals[1] == 0x5678u);
+        CHECK(mos_modbus_parse_read_regs(rsp, n, 1u, 0x03u, vals, 4u, 4u,
+                                         &exc) == MOS_MODBUS_ERR_FORMAT);
+        CHECK(mos_modbus_parse_read_regs(rsp, n, 1u, 0x03u, vals, 1u, 2u,
+                                         &exc) == MOS_MODBUS_ERR_SPACE);
     }
 
     len = mos_modbus_build_write_reg(adu, sizeof(adu), 1u, 5u, 0xABu);
@@ -213,7 +216,7 @@ int main(void)
                   MOS_MODBUS_ERR_FORMAT);
             body[1] = 0x83u;
             n = mos_modbus_adu_append_crc(body, 3u, sizeof(body));
-            CHECK(mos_modbus_parse_read_regs(body, n, 1u, 0x03u, vals, 4u, &qty,
+            CHECK(mos_modbus_parse_read_regs(body, n, 1u, 0x03u, vals, 4u, 2u,
                                              &exc) == MOS_MODBUS_ERR_FORMAT);
         }
     }
@@ -249,8 +252,8 @@ int main(void)
                                       &rsp_len) == MOS_MODBUS_OK);
         CHECK(rsp_len == 7u);
         CHECK(mos_modbus_parse_read_regs(rsp, rsp_len, 1u, 0x03u, vals, 4u,
-                                         &qty, &exc) == MOS_MODBUS_OK);
-        CHECK(qty == 1u && vals[0] == 0xA55Au);
+                                         1u, &exc) == MOS_MODBUS_OK);
+        CHECK(vals[0] == 0xA55Au);
 
         len = mos_modbus_build_read_bits(req, sizeof(req), 1u,
                                          MOS_MODBUS_FC_READ_COILS, 0u, 3u);

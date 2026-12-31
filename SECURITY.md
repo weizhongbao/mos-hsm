@@ -25,8 +25,7 @@
 
 **请勿在公开 Issue 或 Pull Request 中直接披露尚未修复的安全漏洞。**
 
-1. 推荐通过 GitHub 仓库页面的 **Private Vulnerability Reporting**（`Security` → `Advisories` → `Report a vulnerability`）私密提交。
-2. 若希望使用邮件接收，维护者在正式公开仓库前可将此处替换为有效联系地址：`(not configured; use GitHub Private Vulnerability Reporting)`（未配置邮件渠道时请直接使用上一步的 GitHub 私密报告）。
+1. 请通过 GitHub 仓库页面的 **Private Vulnerability Reporting**（`Security` → `Advisories` → `Report a vulnerability`）私密提交。
 
 为便于快速定位，上报时请尽量附带：
 

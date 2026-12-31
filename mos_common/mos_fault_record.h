@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #ifndef MOS_FAULT_RECORD_H
 #define MOS_FAULT_RECORD_H
 
@@ -8,8 +8,8 @@
  * ============================================================
  *
  * 捕获路径不分配、不加锁、不依赖 CMSIS 头文件。Cortex-M 寄存器/复位
- * 仅在 .c 内 #ifdef __ARM_ARCH 读取；host/selftest 用
- * mos_fault_record_capture() 注入寄存器即可。
+ * 仅在 .c 内按 ARM 架构宏分支读取（兼容 GCC/Clang/AC6/AC5/IAR）；
+ * host/selftest 用 mos_fault_record_capture() 注入寄存器即可。
  *
  * 记录体含 IEEE CRC-32（需 MOS_COMMON_ENABLE_CRC）。
  * ============================================================
@@ -71,7 +71,7 @@ typedef void (*mos_fault_record_post_capture_t)(void);
 
 #if MOS_COMMON_ENABLE_FAULT_RECORD
 
-void mos_fault_record_init(void);                 /* 清记录区就绪 */
+void mos_fault_record_init(void);                 /* 校验 .noinit 已有快照（magic+version+CRC）并更新有效标志；不清零记录区 */
 int mos_fault_record_valid(void);                 /* magic+crc 有效则非 0 */
 const mos_fault_record_t *mos_fault_record_get(void);
 void mos_fault_record_clear(void);                /* 擦掉 magic，表示已消费 */
@@ -104,8 +104,8 @@ size_t mos_fault_record_format(const mos_fault_record_t *record, char *buffer,
                                size_t size);
 
 /*
- * HardFault 等入口：仅 ARM Thumb 生成 naked 汇编；其它平台调 capture。
- * 不依赖 CMSIS 头。
+ * HardFault 等入口：GCC/Clang/AC6 的 ARM Thumb 下生成 naked 汇编 + trampoline；
+ * AC5 及其他平台回退为 C 包装函数调用 capture。不依赖 CMSIS 头。
  */
 #ifdef __cplusplus
 #define MOS_FAULT_LINKAGE_C extern "C"

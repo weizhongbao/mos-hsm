@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖日志标签过滤、格式输出和 Shell 命令/历史/命令组交互；COOP、PREEMPT 共用。
  * 构建：gcc -std=c99 -Wall -Wextra -Werror -DMOS_SHELL_ENABLE_RESET=1 -I mos  *       -DMOS_KERNEL=MOS_KERNEL_COOP|PREEMPT 内核四个 .c mos/mos_fmt.c mos/mos_log.c mos/mos_pool.c  *       mos/mos_ref.c mos/mos_shell.c mos/mos_shell_mem.c mos/tests/mos_log_shell_selftest.c
  * 被测 AO 都不启动：事件留在队列里供 shell 的 ao/ref 命令查看，由 mos_priv_get 取出，

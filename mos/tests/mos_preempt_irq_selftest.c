@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* PREEMPT 专属：ISR 外层包装、处理程序在中断恢复后运行、notify_once 与队列更新的临界区约束。
  * 本文件提供强符号临界区，构建时需 -DMOS_PORT_ALLOW_NOOP_CRITICAL=0：
  *   gcc -std=c99 -Wall -Wextra -Werror -I mos -I mos/tests -DMOS_PORT_ALLOW_NOOP_CRITICAL=0 \

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #include "mos_nvs.h"
 
 #include <stdio.h>
@@ -12,7 +12,6 @@ static uint8_t g_mem[MEM_SIZE];
 static uint8_t g_fail_next_read;
 static uint32_t g_read_calls;
 static uint32_t g_fail_read_call;
-static uint32_t g_magic_read_call_seen;
 static uint8_t g_fail_write_offset_enabled;
 static uint32_t g_fail_write_offset;
 
@@ -31,18 +30,14 @@ static int ram_read(uint32_t offset, void *buf, size_t len, void *user)
     (void)user;
     if((offset + len) > MEM_SIZE) { return -1; }
     ++g_read_calls;
-    if(offset == 0u && len == sizeof(uint32_t))
-    {
-        g_magic_read_call_seen = g_read_calls;
-    }
-    if(g_fail_read_call != 0u && g_read_calls == g_fail_read_call)
-    {
-        g_fail_read_call = 0u;
-        return -1;
-    }
     if(g_fail_next_read != 0u)
     {
         --g_fail_next_read;
+        return -1;
+    }
+    if((g_fail_read_call != 0u) && (g_read_calls == g_fail_read_call))
+    {
+        g_fail_read_call = 0u;
         return -1;
     }
     memcpy(buf, &g_mem[offset], len);
@@ -91,57 +86,6 @@ int main(void)
     CHECK(mos_nvs_init(&fs, &g_ops, (uint16_t)SECTOR_SIZE, (uint16_t)SECTOR_COUNT,
                        1u, 0xFFu) == MOS_NVS_OK);
     CHECK(fs.ready);
-    {
-        uint32_t magic = 0u;
-        CHECK(mos_nvs_read(&fs, MOS_NVS_MAGIC_ID, &magic, sizeof(magic)) ==
-              (int32_t)sizeof(magic));
-        CHECK(magic == MOS_NVS_MAGIC_VALUE);
-    }
-    {
-        mos_nvs_t probe_fs;
-        mos_nvs_t failed_fs;
-        uint8_t before[MEM_SIZE];
-        uint32_t fail_call;
-        memset(&probe_fs, 0, sizeof(probe_fs));
-        g_read_calls = 0u;
-        g_magic_read_call_seen = 0u;
-        CHECK(mos_nvs_init(&probe_fs, &g_ops, (uint16_t)SECTOR_SIZE,
-                           (uint16_t)SECTOR_COUNT, 1u, 0xFFu) == MOS_NVS_OK);
-        fail_call = g_magic_read_call_seen;
-        CHECK(fail_call != 0u);
-        memcpy(before, g_mem, sizeof(before));
-        memset(&failed_fs, 0, sizeof(failed_fs));
-        g_read_calls = 0u;
-        g_fail_read_call = fail_call;
-        CHECK(mos_nvs_init(&failed_fs, &g_ops, (uint16_t)SECTOR_SIZE,
-                           (uint16_t)SECTOR_COUNT, 1u, 0xFFu) ==
-              MOS_NVS_ERR_MOUNT);
-        CHECK(!failed_fs.ready);
-        CHECK(g_fail_read_call == 0u);
-        CHECK(memcmp(before, g_mem, sizeof(before)) == 0);
-        CHECK(mos_nvs_format(&failed_fs) == MOS_NVS_OK);
-        CHECK(failed_fs.ready);
-        CHECK(mos_nvs_init(&fs, &g_ops, (uint16_t)SECTOR_SIZE,
-                           (uint16_t)SECTOR_COUNT, 1u, 0xFFu) == MOS_NVS_OK);
-    }
-    {
-        mos_nvs_t bad_fs;
-        uint8_t before[MEM_SIZE];
-        uint32_t magic = MOS_NVS_MAGIC_VALUE ^ 1u;
-        CHECK(mos_nvs_write(&fs, MOS_NVS_MAGIC_ID, &magic, sizeof(magic)) ==
-              (int32_t)sizeof(magic));
-        memcpy(before, g_mem, sizeof(before));
-        memset(&bad_fs, 0, sizeof(bad_fs));
-        CHECK(mos_nvs_init(&bad_fs, &g_ops, (uint16_t)SECTOR_SIZE,
-                           (uint16_t)SECTOR_COUNT, 1u, 0xFFu) ==
-              MOS_NVS_ERR_MOUNT);
-        CHECK(!bad_fs.ready);
-        CHECK(memcmp(before, g_mem, sizeof(before)) == 0);
-        CHECK(mos_nvs_format(&bad_fs) == MOS_NVS_OK);
-        CHECK(bad_fs.ready);
-        CHECK(mos_nvs_init(&fs, &g_ops, (uint16_t)SECTOR_SIZE,
-                           (uint16_t)SECTOR_COUNT, 1u, 0xFFu) == MOS_NVS_OK);
-    }
 
     n = mos_nvs_write(&fs, 1u, "hi", 2u);
     CHECK(n == 2);
@@ -229,7 +173,7 @@ int main(void)
         g_fail_next_read = 1u;
         CHECK(mos_nvs_init(&failed_fs, &g_ops, (uint16_t)SECTOR_SIZE,
                            (uint16_t)SECTOR_COUNT, 1u, 0xFFu) ==
-              MOS_NVS_ERR_MOUNT);
+              MOS_NVS_ERR_IO);
         CHECK(!failed_fs.ready);
         CHECK(memcmp(before, g_mem, sizeof(before)) == 0);
         CHECK(mos_nvs_format(&failed_fs) == MOS_NVS_OK);
@@ -258,7 +202,7 @@ int main(void)
         g_fail_read_call = 2u;
         CHECK(mos_nvs_init(&failed_fs, &g_ops, (uint16_t)SECTOR_SIZE,
                            (uint16_t)SECTOR_COUNT, 1u, 0xFFu) ==
-              MOS_NVS_ERR_MOUNT);
+              MOS_NVS_ERR_IO);
         CHECK(!failed_fs.ready);
         CHECK(g_fail_read_call == 0u);
         CHECK(memcmp(before, g_mem, sizeof(before)) == 0);
@@ -266,17 +210,20 @@ int main(void)
         CHECK(failed_fs.ready);
     }
 
-    /* 空白 Flash 上魔数写入失败必须作为初始化错误返回。 */
+    /* 空白 Flash 初始化不写魔数；后续首次写入若底层 I/O 失败必须返回 MOS_NVS_ERR_IO。 */
     {
         mos_nvs_t failed_fs;
+        uint32_t val = 0x12345678u;
         memset(g_mem, 0xFF, sizeof(g_mem));
         memset(&failed_fs, 0, sizeof(failed_fs));
         g_fail_write_offset = 0u;
         g_fail_write_offset_enabled = 1u;
         CHECK(mos_nvs_init(&failed_fs, &g_ops, (uint16_t)SECTOR_SIZE,
-                           (uint16_t)SECTOR_COUNT, 1u, 0xFFu) ==
-              MOS_NVS_ERR_IO);
+                           (uint16_t)SECTOR_COUNT, 1u, 0xFFu) == MOS_NVS_OK);
         CHECK(failed_fs.ready);
+        CHECK(g_fail_write_offset_enabled == 1u);
+        CHECK(mos_nvs_write(&failed_fs, 1u, &val, sizeof(val)) ==
+              MOS_NVS_ERR_IO);
         CHECK(g_fail_write_offset_enabled == 0u);
     }
 
@@ -293,29 +240,6 @@ int main(void)
         CHECK(!small_fs.ready);
     }
 
-    /* 长度异常的魔数记录必须作为挂载错误拒绝。 */
-    {
-        mos_nvs_t short_fs;
-        mos_nvs_t failed_fs;
-        uint8_t short_magic = 0u;
-        uint8_t before[MEM_SIZE];
-        memset(g_mem, 0xFF, sizeof(g_mem));
-        memset(&short_fs, 0, sizeof(short_fs));
-        CHECK(mos_nvs_init(&short_fs, &g_ops, (uint16_t)SECTOR_SIZE,
-                           (uint16_t)SECTOR_COUNT, 1u, 0xFFu) == MOS_NVS_OK);
-        CHECK(mos_nvs_delete(&short_fs, MOS_NVS_MAGIC_ID) == 0);
-        CHECK(mos_nvs_write(&short_fs, MOS_NVS_MAGIC_ID, &short_magic,
-                            sizeof(short_magic)) == 1);
-        memcpy(before, g_mem, sizeof(before));
-        memset(&failed_fs, 0, sizeof(failed_fs));
-        CHECK(mos_nvs_init(&failed_fs, &g_ops, (uint16_t)SECTOR_SIZE,
-                           (uint16_t)SECTOR_COUNT, 1u, 0xFFu) ==
-              MOS_NVS_ERR_MOUNT);
-        CHECK(!failed_fs.ready);
-        CHECK(memcmp(before, g_mem, sizeof(before)) == 0);
-        CHECK(mos_nvs_format(&failed_fs) == MOS_NVS_OK);
-        CHECK(failed_fs.ready);
-    }
 
     printf("PASS mos_nvs_selftest\n");
     return 0;

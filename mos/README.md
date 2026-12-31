@@ -161,7 +161,7 @@ HSM 组件、已入队定时事件不可撤回、事件 src 填写、默认 trac
 - `mos_queue_update_first()`：在临界区内查找第一个匹配 `sig` 的排队事件，并通过回调更新 `arg/ptr`。
 - ISR 满队会累计 `isr_overflow_count` 并设置 `MOS_FAULT_ISR_OVERFLOW`；定时器到期遇满队直接丢弃（一次性释放槽，周期丢当前拍），设置 `MOS_FAULT_TIMER_DROP` 并调用 `mos_on_overflow`（tick 在 ISR 中时钩子也在 ISR 中，必须 ISR 安全）；定时器槽耗尽设置 `MOS_FAULT_TIMER_EXHAUSTED`。
 - AO 注册后默认未启动：未启动或已停止的 AO 拒绝一切投递、装载、recall 和发布（返回失败，设置 `MOS_FAULT_POST_STOPPED`），事件不会留到下次启动。`mos_start()` 先给整批 AO 置启动标记再执行 ENTRY，因此 ENTRY 里可以给同批 AO 投递。
-- `mos_ao_stop()` 先关投递入口，再执行 EXIT，最后把残留队列事件和该 AO 的已装载定时器逐个交给弱钩子 `mos_on_discard()`（任务上下文、临界区外），应用可在其中释放 `ptr` 指向的 ref 等资源。
+- `mos_ao_stop()` 先关投递入口，再执行 EXIT，最后把残留队列事件和该 AO 的已装载定时器逐个交给弱钩子 `mos_on_discard()`（临界区外；通常在任务上下文，但与 tick 竞态时可能在 ISR 中调用，实现必须 ISR 安全），应用可在其中释放 `ptr` 指向的 ref 等资源。
 - 任务上下文专用 API（`mos_post`、`mos_post_latest`、publish、defer/recall、AO 启停）在 ISR 中调用会触发 `MOS_ASSERT` 并返回失败。
 
 更新回调运行在关中断临界区内，禁止调用 MOS API、打印、阻塞、动态分配或访问慢外设。

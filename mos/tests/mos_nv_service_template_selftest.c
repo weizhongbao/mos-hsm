@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* NV 模板脏标记失败原子性、latest 合并及定时器耗尽回退；COOP/PREEMPT 共用。
  *   gcc -std=c99 -Wall -Wextra -Werror -I . -DMOS_KERNEL=MOS_KERNEL_COOP \
  *       mos_core.c mos_hsm.c mos_coop.c mos_preempt.c tests/mos_nv_service_template_selftest.c \

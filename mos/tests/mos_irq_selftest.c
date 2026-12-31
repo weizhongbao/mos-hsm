@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖 ISR 发布、临界区重入和队列满时的中断保护行为；COOP、PREEMPT 共用。
  * 本文件提供强符号临界区，构建时需 -DMOS_PORT_ALLOW_NOOP_CRITICAL=0：
  *   gcc -std=c99 -Wall -Wextra -Werror -I mos -DMOS_PORT_ALLOW_NOOP_CRITICAL=0  *       -DMOS_KERNEL=MOS_KERNEL_COOP|PREEMPT mos/mos_core.c mos/mos_hsm.c mos/mos_coop.c mos/mos_preempt.c  *       mos/tests/mos_irq_selftest.c

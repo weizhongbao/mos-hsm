@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #ifndef MOS_YMODEM_H
 #define MOS_YMODEM_H
 
@@ -7,7 +7,7 @@
  * MOS Common — YMODEM 文件收发（回调式 I/O，无 RTOS）
  * ============================================================
  *
- * 移植自 embedded_kit ymodem：SOH/STX + CRC16-XMODEM。
+ * 支持 SOH(128B)/STX(1024B) 数据包与 CRC16-XMODEM 校验。
  * 依赖 mos_crc16_xmodem。返回 0 成功，负数为错误码。
  *
  * 本 API 同步阻塞：每次等待最长 5 秒，连续失败 10 次后返回；正常收发

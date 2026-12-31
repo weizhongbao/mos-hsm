@@ -26,5 +26,5 @@
 - [ ] 纯 C99 实现，核心与 `mos_common` 未引入动态内存分配
 - [ ] 保持 `mos_common/` 对 `mos/` 零依赖
 - [ ] 新增公开头文件包含 `extern "C"` 守卫
-- [ ] 新增 `.c` / `.h` 首行包含 `/* SPDX-License-Identifier: MIT */`，且全文件使用 LF 换行
+- [ ] 新增 `.c` / `.h` 首行包含 `/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */`，且全文件使用 LF 换行
 - [ ] 已同步更新相关文档 / `CHANGELOG.md`（如适用）

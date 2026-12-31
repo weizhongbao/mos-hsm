@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖单 AO 启动/停止、组件退出顺序、内核资源清理、ISR/派发拒绝与重启；COOP、PREEMPT 共用。
  * 构建运行：
  * gcc -std=c99 -Wall -Wextra -Werror -I . -DMOS_KERNEL=MOS_KERNEL_COOP \

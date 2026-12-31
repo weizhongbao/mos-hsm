@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 日历服务：漏触发策略、next_wake、软 kick 半环上限；COOP。
  *   gcc -std=c99 -Wall -Wextra -Werror -I mos -I mos/tests -I mos_common \
  *       -DMOS_ENABLE_CAL_SERVICE=1 -DMOS_KERNEL=MOS_KERNEL_COOP \

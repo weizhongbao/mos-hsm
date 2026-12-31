@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #include "../mos_shell.h"
 #include "../mos_cfg_ab.h"
 #include "../../mos_common/mos_param.h"

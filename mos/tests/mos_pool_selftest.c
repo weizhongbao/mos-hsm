@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖定长池初始化、分配/释放、对齐和空闲块统计。
  * 构建：gcc -std=c99 -Wall -Wextra -Werror -I . mos_pool.c mos_pool_selftest.c -o mos_pool_selftest
  */

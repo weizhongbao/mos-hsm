@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #include "mos_ota.h"
 #include "mos_crc.h"
 
@@ -167,6 +167,17 @@ static int app_write(uint32_t app_offset, const void *buf, uint32_t len,
     return 0;
 }
 
+static int app_read(uint32_t app_offset, void *buf, uint32_t len, void *user)
+{
+    (void)user;
+    if((app_offset > sizeof(s_app)) || (len > (sizeof(s_app) - app_offset)))
+    {
+        return -1;
+    }
+    memcpy(buf, &s_app[app_offset], len);
+    return 0;
+}
+
 static int prepare_image(mos_ota_t *ota, const uint8_t *img, uint32_t len,
                          uint32_t crc)
 {
@@ -222,6 +233,7 @@ int main(void)
     boot.store = store;
     boot.app_erase_fn = app_erase;
     boot.app_write_fn = app_write;
+    boot.app_read_fn = app_read;
     boot.app_user = NULL;
     boot.app_max_size = (uint32_t)sizeof(s_app);
     boot.chunk = s_chunk;

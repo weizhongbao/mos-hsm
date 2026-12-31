@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* Modbus 从站模板联调。
  *   gcc -std=c99 -Wall -Wextra -Werror -I . -I tests -I ../mos_common \
  *       -DMOS_KERNEL=MOS_KERNEL_COOP -DMOS_ENABLE_TRACE=0 \
@@ -324,7 +324,6 @@ int main(int argc, char **argv)
     uint8_t req[32];
     uint16_t req_len;
     uint16_t vals[2];
-    uint16_t qty = 0u;
     uint8_t exc = 0u;
 
     if(argc == 2 && strcmp(argv[1], "MS1") == 0)
@@ -372,8 +371,8 @@ int main(int argc, char **argv)
         return fail("expect tx after read");
     }
     if(mos_modbus_parse_read_regs(ctx.tx_buf, ctx.tx_len, 1u, 0x03u, vals, 2u,
-                                  &qty, &exc) != MOS_MODBUS_OK ||
-       qty != 1u || vals[0] != 0xBEEFu)
+                                  1u, &exc) != MOS_MODBUS_OK ||
+       vals[0] != 0xBEEFu)
     {
         return fail("read rsp");
     }

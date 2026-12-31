@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #include "mos_ota.h"
 
 #if MOS_COMMON_ENABLE_OTA
@@ -92,6 +92,7 @@ bool mos_ota_init(mos_ota_t *ota, const mos_ota_store_ops_t *ops)
     ota->crc_state = MOS_CRC32_IEEE_INIT;
     ota->state = MOS_OTA_IDLE;
     ota->last_error = MOS_OTA_OK;
+    ota->trailer = 0u;
     return true;
 }
 
@@ -150,6 +151,57 @@ int mos_ota_begin(mos_ota_t *ota, uint32_t image_size, uint32_t expect_crc,
     ota->crc_state = MOS_CRC32_IEEE_INIT;
     ota->state = MOS_OTA_STREAM;
     ota->last_error = MOS_OTA_OK;
+    ota->trailer = 0u;
+    return MOS_OTA_OK;
+}
+
+int mos_ota_begin_trailer(mos_ota_t *ota, uint32_t max_total,
+                          uint32_t image_version)
+{
+    uint32_t need;
+
+    /* 至少容纳 1 字节本体 + 4 字节尾缀 */
+    if((ota == NULL) || (max_total < 5u) || !priv_ops_ok(&ota->ops))
+    {
+        return MOS_OTA_ERR_ARG;
+    }
+    if((ota->state != MOS_OTA_IDLE) && (ota->state != MOS_OTA_FAILED) &&
+       (ota->state != MOS_OTA_COMMITTED))
+    {
+        return MOS_OTA_ERR_STATE;
+    }
+    if((ota->ops.region_size % ota->ops.sector_size) != 0u)
+    {
+        return MOS_OTA_ERR_ARG;
+    }
+    if(max_total > priv_image_capacity(&ota->ops))
+    {
+        return MOS_OTA_ERR_SPACE;
+    }
+
+    {
+        uint32_t rem;
+        need = ota->ops.sector_size + max_total;
+        rem = need % ota->ops.sector_size;
+        if(rem != 0u)
+        {
+            need += (ota->ops.sector_size - rem);
+        }
+    }
+    if(ota->ops.erase_fn(0u, need, ota->ops.user) != 0)
+    {
+        mos_ota_abort(ota, MOS_OTA_ERR_IO);
+        return MOS_OTA_ERR_IO;
+    }
+
+    ota->image_size = max_total;
+    ota->expect_crc = 0u;
+    ota->image_version = image_version;
+    ota->written = 0u;
+    ota->crc_state = MOS_CRC32_IEEE_INIT;
+    ota->state = MOS_OTA_STREAM;
+    ota->last_error = MOS_OTA_OK;
+    ota->trailer = 1u;
     return MOS_OTA_OK;
 }
 
@@ -188,13 +240,42 @@ int mos_ota_write(mos_ota_t *ota, const void *data, uint32_t len)
     return MOS_OTA_OK;
 }
 
+/* 回读暂存区前 len 字节重算 CRC；以 flash 内容为准，捕获写入错误。 */
+static int priv_readback_crc(mos_ota_t *ota, uint32_t len, uint32_t *crc_out)
+{
+    mos_ota_meta_t meta;
+    uint32_t crc_state = MOS_CRC32_IEEE_INIT;
+    uint32_t off = 0u;
+    uint32_t n;
+    int rc;
+
+    while(off < len)
+    {
+        n = len - off;
+        if(n > sizeof(meta))
+        {
+            n = (uint32_t)sizeof(meta);
+        }
+        /* 复用 meta 缓冲回读暂存区，避免增加提交路径栈占用。 */
+        rc = priv_store_read(&ota->ops, priv_image_base(&ota->ops) + off,
+                             &meta, n);
+        if(rc != MOS_OTA_OK)
+        {
+            return rc;
+        }
+        crc_state = mos_crc32_ieee_update(crc_state, &meta, n);
+        off += n;
+    }
+    *crc_out = MOS_CRC32_IEEE_FINAL(crc_state);
+    return MOS_OTA_OK;
+}
+
 int mos_ota_commit(mos_ota_t *ota)
 {
     mos_ota_meta_t meta;
     uint32_t crc;
-    uint32_t crc_state;
-    uint32_t off;
-    uint32_t n;
+    uint32_t payload;
+    uint8_t tail[4];
     int rc;
 
     if(ota == NULL)
@@ -205,42 +286,63 @@ int mos_ota_commit(mos_ota_t *ota)
     {
         return MOS_OTA_ERR_STATE;
     }
-    if(ota->written != ota->image_size)
-    {
-        mos_ota_abort(ota, MOS_OTA_ERR_SIZE);
-        return MOS_OTA_ERR_SIZE;
-    }
-    crc = MOS_CRC32_IEEE_FINAL(ota->crc_state);
-    if(crc != ota->expect_crc)
-    {
-        mos_ota_abort(ota, MOS_OTA_ERR_CRC);
-        return MOS_OTA_ERR_CRC;
-    }
 
-    crc_state = MOS_CRC32_IEEE_INIT;
-    off = 0u;
-    while(off < ota->image_size)
+    if(ota->trailer != 0u)
     {
-        n = ota->image_size - off;
-        if(n > sizeof(meta))
+        if(ota->written < 5u)
         {
-            n = (uint32_t)sizeof(meta);
+            mos_ota_abort(ota, MOS_OTA_ERR_SIZE);
+            return MOS_OTA_ERR_SIZE;
         }
-        /* 复用 meta 缓冲回读暂存区，避免增加提交路径栈占用。 */
-        rc = priv_store_read(&ota->ops, priv_image_base(&ota->ops) + off,
-                             &meta, n);
+        payload = ota->written - 4u;
+        rc = priv_readback_crc(ota, payload, &crc);
         if(rc != MOS_OTA_OK)
         {
             mos_ota_abort(ota, rc);
             return rc;
         }
-        crc_state = mos_crc32_ieee_update(crc_state, &meta, n);
-        off += n;
+        rc = priv_store_read(&ota->ops, priv_image_base(&ota->ops) + payload,
+                             tail, (uint32_t)sizeof(tail));
+        if(rc != MOS_OTA_OK)
+        {
+            mos_ota_abort(ota, rc);
+            return rc;
+        }
+        ota->image_size = payload;
+        ota->expect_crc = ((uint32_t)tail[0] << 24) |
+                          ((uint32_t)tail[1] << 16) |
+                          ((uint32_t)tail[2] << 8) |
+                          (uint32_t)tail[3];
+        if(crc != ota->expect_crc)
+        {
+            mos_ota_abort(ota, MOS_OTA_ERR_CRC);
+            return MOS_OTA_ERR_CRC;
+        }
     }
-    if(MOS_CRC32_IEEE_FINAL(crc_state) != ota->expect_crc)
+    else
     {
-        mos_ota_abort(ota, MOS_OTA_ERR_CRC);
-        return MOS_OTA_ERR_CRC;
+        if(ota->written != ota->image_size)
+        {
+            mos_ota_abort(ota, MOS_OTA_ERR_SIZE);
+            return MOS_OTA_ERR_SIZE;
+        }
+        crc = MOS_CRC32_IEEE_FINAL(ota->crc_state);
+        if(crc != ota->expect_crc)
+        {
+            mos_ota_abort(ota, MOS_OTA_ERR_CRC);
+            return MOS_OTA_ERR_CRC;
+        }
+        rc = priv_readback_crc(ota, ota->image_size, &crc);
+        if(rc != MOS_OTA_OK)
+        {
+            mos_ota_abort(ota, rc);
+            return rc;
+        }
+        if(crc != ota->expect_crc)
+        {
+            mos_ota_abort(ota, MOS_OTA_ERR_CRC);
+            return MOS_OTA_ERR_CRC;
+        }
     }
 
     memset(&meta, 0, sizeof(meta));
@@ -275,6 +377,15 @@ int mos_ota_commit(mos_ota_t *ota)
 mos_ota_state_t mos_ota_state(const mos_ota_t *ota)
 {
     return (ota != NULL) ? ota->state : MOS_OTA_FAILED;
+}
+
+uint32_t mos_ota_capacity(const mos_ota_t *ota)
+{
+    if((ota == NULL) || !priv_ops_ok(&ota->ops))
+    {
+        return 0u;
+    }
+    return priv_image_capacity(&ota->ops);
 }
 
 uint32_t mos_ota_written(const mos_ota_t *ota)
@@ -358,9 +469,37 @@ static int priv_write_result(const mos_ota_store_ops_t *ops, mos_ota_meta_t *met
      * NOR 只能 1→0，故 OK/FAIL/BAD_* 须能由 0xFFFFFFFF 位清零得到。
      */
     uint32_t off = (uint32_t)offsetof(mos_ota_meta_t, result);
+    mos_ota_meta_t check;
 
     meta->result = result;
-    return priv_store_write(ops, off, &meta->result, (uint32_t)sizeof(meta->result));
+    if(priv_store_write(ops, off, &meta->result, (uint32_t)sizeof(meta->result)) != MOS_OTA_OK ||
+       mos_ota_read_meta(ops, &check) != MOS_OTA_OK ||
+       memcmp(&check, meta, sizeof(check)) != 0)
+    {
+        return MOS_OTA_ERR_IO; /* APPLYING 未可靠落盘前绝不擦 App */
+    }
+    return MOS_OTA_OK;
+}
+
+int mos_ota_boot_write_result(const mos_ota_store_ops_t *ops, uint32_t result)
+{
+    mos_ota_meta_t meta;
+    int rc;
+
+    if(!priv_ops_ok(ops))
+    {
+        return MOS_OTA_ERR_ARG;
+    }
+    rc = priv_store_read(ops, 0u, &meta, (uint32_t)sizeof(meta));
+    if(rc != MOS_OTA_OK)
+    {
+        return rc;
+    }
+    if(!mos_ota_meta_valid(&meta))
+    {
+        return MOS_OTA_ERR_META;
+    }
+    return priv_write_result(ops, &meta, result);
 }
 
 int mos_ota_boot_apply(const mos_ota_boot_ops_t *ops)
@@ -376,6 +515,7 @@ int mos_ota_boot_apply(const mos_ota_boot_ops_t *ops)
 
     if((ops == NULL) || !priv_ops_ok(&ops->store) ||
        (ops->app_erase_fn == NULL) || (ops->app_write_fn == NULL) ||
+       (ops->app_read_fn == NULL) ||
        (ops->chunk == NULL) || (ops->chunk_size == 0u) ||
        (ops->app_max_size == 0u))
     {
@@ -478,6 +618,28 @@ int mos_ota_boot_apply(const mos_ota_boot_ops_t *ops)
 
     crc = MOS_CRC32_IEEE_FINAL(crc_state);
     if(crc != meta.image_crc32)
+    {
+        return MOS_OTA_ERR_CRC;
+    }
+
+    /* 回读校验 App 区实体内容，确认落盘无缺页/位翻转。 */
+    crc_state = MOS_CRC32_IEEE_INIT;
+    off = 0u;
+    while(off < meta.image_size)
+    {
+        n = meta.image_size - off;
+        if(n > ops->chunk_size)
+        {
+            n = ops->chunk_size;
+        }
+        if(ops->app_read_fn(off, ops->chunk, n, ops->app_user) != 0)
+        {
+            return MOS_OTA_ERR_IO;
+        }
+        crc_state = mos_crc32_ieee_update(crc_state, ops->chunk, n);
+        off += n;
+    }
+    if(MOS_CRC32_IEEE_FINAL(crc_state) != meta.image_crc32)
     {
         return MOS_OTA_ERR_CRC;
     }

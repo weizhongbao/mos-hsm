@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖 RS-485 请求占用、发送超时与正常发送完成路径；COOP、PREEMPT 共用。 */
 #include "mos.h"
 #include "mos_test_util.h"

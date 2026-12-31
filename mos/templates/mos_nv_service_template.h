@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #ifndef MOS_NV_SERVICE_TEMPLATE_H
 #define MOS_NV_SERVICE_TEMPLATE_H
 

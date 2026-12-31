@@ -2,6 +2,12 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/)，首个版本 `0.1.0` 起公开维护变更记录。
 
+## [Unreleased]
+
+### Changed
+- 将项目许可协议由 MIT 变更为 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（`Copyright (c) 2026 mos-hsm authors`），并将全仓 `.c` / `.h` 许可头统一更新为 `SPDX-License-Identifier: LicenseRef-MITNC-1.0`。
+- 统一补齐 `mos_common/` 公共模块与注释：`mos_crc` 新增带初值流式接口并拆分 `CRC16-CCITT-FALSE` / `CRC16-XMODEM`；`mos_ota` 强制 Boot 写后回读 App 区校验 CRC 并补充 `mos_ota_begin_trailer` / `mos_ota_capacity` / `mos_ota_boot_write_result` 与 `MOS_OTA_RESULT_BAD_MODEL`；`mos_nvs` 去除底层内置魔数写入并改用 `MOS_NVS_RESERVED_ID`；清理多处陈旧或内部移植注释。
+
 ## [0.1.0] - 2026-12-14
 
 ### Added

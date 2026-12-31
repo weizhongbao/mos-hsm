@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /*
  * Modbus RTU PDU/ADU：
  *   前半 — 主站组请求 / 拆响应（含线圈）
@@ -42,8 +42,8 @@ uint16_t mos_modbus_adu_append_crc(uint8_t *adu, uint16_t len, uint16_t cap)
 {
     uint16_t crc;
 
-    if((adu == NULL) || (len == 0u) || (cap < 2u) ||
-       (len > (uint16_t)(cap - 2u)))
+    if((adu == NULL) || (len < 2u) || (len > (MOS_MODBUS_ADU_MAX - 2u)) ||
+       (cap < 2u) || (len > (uint16_t)(cap - 2u)))
     {
         return 0u;
     }
@@ -58,7 +58,7 @@ bool mos_modbus_adu_check_crc(const uint8_t *adu, uint16_t len)
     uint16_t crc;
     uint16_t got;
 
-    if((adu == NULL) || (len < 4u))
+    if((adu == NULL) || (len < 4u) || (len > MOS_MODBUS_ADU_MAX))
     {
         return false;
     }
@@ -277,18 +277,18 @@ int mos_modbus_parse_read_bits(const uint8_t *adu, uint16_t len, uint8_t unit,
 
 int mos_modbus_parse_read_regs(const uint8_t *adu, uint16_t len, uint8_t unit,
                                uint8_t fc, uint16_t *values, uint16_t max_qty,
-                               uint16_t *out_qty, uint8_t *exc_out)
+                               uint16_t expect_qty, uint8_t *exc_out)
 {
     uint8_t byte_count;
-    uint16_t qty;
     uint16_t i;
 
     if(exc_out != NULL)
     {
         *exc_out = 0u;
     }
-    if((adu == NULL) || (values == NULL) || (out_qty == NULL) ||
-       (max_qty == 0u) || ((fc != 0x03u) && (fc != 0x04u)))
+    if((adu == NULL) || (values == NULL) || (max_qty == 0u) ||
+       (expect_qty == 0u) || (expect_qty > 125u) ||
+       ((fc != 0x03u) && (fc != 0x04u)))
     {
         return MOS_MODBUS_ERR_ARG;
     }
@@ -317,21 +317,19 @@ int mos_modbus_parse_read_regs(const uint8_t *adu, uint16_t len, uint8_t unit,
         return MOS_MODBUS_ERR_FORMAT;
     }
     byte_count = adu[2];
-    if((byte_count == 0u) || (byte_count > 250u) ||
-       ((byte_count & 1u) != 0u) || ((uint16_t)(3u + byte_count + 2u) != len))
+    if((byte_count != (uint8_t)(expect_qty * 2u)) ||
+       ((uint16_t)(5u + byte_count) != len))
     {
         return MOS_MODBUS_ERR_FORMAT;
     }
-    qty = (uint16_t)(byte_count / 2u);
-    if(qty > max_qty)
+    if(expect_qty > max_qty)
     {
         return MOS_MODBUS_ERR_SPACE;
     }
-    for(i = 0u; i < qty; i++)
+    for(i = 0u; i < expect_qty; i++)
     {
         values[i] = get_be16(&adu[3u + i * 2u]);
     }
-    *out_qty = qty;
     return MOS_MODBUS_OK;
 }
 

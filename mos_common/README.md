@@ -4,7 +4,7 @@
 不使用系统堆。支持通过 CMake 链接 `mos::common` 或直接拷贝所需 `.c`/`.h` 入工程；配置项可通过 `-DMOS_COMMON_USER_CONF_FILE="app_common_conf.h"`、在 include 路径放置 `mos_common_user_conf.h`（支持 `__has_include` 时自动加载）或 `-D` 在库外覆盖，无需直接修改 `mos_common_conf.h`。
 
 - `mos_ring`：ISR 单生产者、AO 单消费者的固定元素环形队列；容量必须是 2 的幂。
-- `mos_crc`：XOR/SUM8、CRC-8/SMBus、CRC-16/Modbus、CRC-16/CCITT-FALSE、CRC-32/IEEE。
+- `mos_crc`：XOR/SUM8、CRC-8/SMBus、CRC-16/Modbus、CRC-16/CCITT-FALSE、CRC-16/XMODEM、CRC-32/IEEE（均提供一步与带初值流式 `*_init` 接口）。
 - `mos_framer`：固定长度、单字节分隔符、空闲超时三种组帧方式。
 - `mos_supervisor`：模块报活、失联统计、暂停/恢复和硬件喂狗许可判定。
 - `mos_retry`：有限重试、固定/指数退避，乘法上限保护。
@@ -20,7 +20,8 @@
 - `mos_power_gate`：休眠否决位图（hold/release/can_sleep），电源 AO 据此进 STOP。
 - `mos_rec_store`：recorder 整包落盘/装回（magic+count+records+CRC-32），擦写走回调。
 - `mos_ota`：暂存区 OTA——镜像写入存储区扇区1起；扇区0为请求头，`result` 缺省 `0xFFFFFFFF`；
-  Boot 见待处理请求则擦 App、拷贝镜像、写结果（非 A/B 换槽）。
+  支持 `mos_ota_begin_trailer`（末包附头场景）、`mos_ota_capacity` 与 `MOS_OTA_RESULT_BAD_MODEL`；
+  Boot 见待处理请求则擦 App、拷贝并强制经 `app_read_fn` 回读 App 区校验 CRC，再经 `mos_ota_boot_write_result` 写结果（非 A/B 换槽）。
 - `mos_battery`：电压查表粗估 SOC（EMA + 充只升/放只降 + 可选 `%/s` 涨降速）；插充电器电压抬升也不会瞬间满电。
 - `mos_modbus`：Modbus RTU PDU（主站组/拆 + 从站 `slave_handle`）+ CRC；
   FC 01/02/03/04/05/06/0F/10；位 LSB-first。无 UART。
@@ -33,7 +34,7 @@
   模式调用；调用期间 AO 事件不会派发，调用方须自行喂狗（例如在 `recv_byte`
   回调中）。依赖 CRC16-XMODEM。
 - `mos_pid`：定点 PID（毫单位增益，无浮点）。
-- `mos_nvs`：Zephyr 风格 NVS 键值（ATE 日志 + GC）；读写擦经 ops，需 CRC。
+- `mos_nvs`：Zephyr 风格 NVS 键值（ATE 日志 + GC）；`init` 仅挂载、不写内置魔数（分区魔数/版本由应用层自管）；读写擦经 ops，需 CRC。
 - `mos_sha256`：SHA-256 流式 init/update/final + oneshot（FIPS 180-4）。
 - `mos_base64`：RFC4648 Base64 编解码（编码 NUL 结尾；`MOS_BASE64_ENCODE_LEN`/`DECODE_MAX`）。
 - `mos_fault_record`：故障快照（reason + 寄存器 + 可选字符串 + CRC）；ARM 可挂 HardFault，
@@ -42,7 +43,7 @@
   默认无浮点，用 `mos_json_emit_fixed` 输出定点小数；`JSON_EMIT_FLOAT=1` 才开 float。
 - `mos_frb`：Flash 环形记录缓冲（扇区槽 + CRC16/Modbus；标记只清位）；读写擦经 ops，需 CRC。
 - `mos_ping_pong`：DMA 双半区缓冲（FREE/READY/HELD）；ISR `mark_ready`/`swap_from_isr`，
-  AO `acquire_ready`→处理→`release`；覆盖非 FREE 累加 `overrun_count`。GCC 用 `__atomic_*`，否则 SPSC+volatile。
+  AO `acquire_ready`→处理→`release`；覆盖非 FREE 累加 `overrun_count`。GCC/Clang/AC6（具备 32 位硬件原子时）用 `__atomic_*`，AC5/IAR 及 Cortex-M0/M0+/M23 用 `PRIMASK` 临界区。
 
 配置开关：含 `MODBUS`/`COBS`/`FRAME_PARSER`/`YMODEM`/`PID`/`NVS`/`SHA256`/`BASE64`/`FAULT_RECORD`/`JSON_EMIT`/`FRB`/`PING_PONG` 等；
 协议类、NVS、fault_record、FRB 需 CRC。置 0 会移除对应函数；只加入用到的 .c，不要把 selftest 加入目标固件。

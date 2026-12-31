@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖 HSM 深/浅历史：记录、回迁、回退、stop 清空、bind 时机；COOP、PREEMPT 共用。
  * 构建：gcc -std=c99 -Wall -Wextra -Werror -I mos -I mos/tests \
  *       -DMOS_ENABLE_HSM_HISTORY=1 -DMOS_KERNEL=MOS_KERNEL_COOP|PREEMPT \

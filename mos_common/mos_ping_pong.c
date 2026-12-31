@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /*
  * DMA 双半区：状态机 FREE→READY→HELD→FREE；序号保证按发布序交付。
  * 原子封装见下方 pp_*；无原子编译器时退化为 volatile + 内存屏障。

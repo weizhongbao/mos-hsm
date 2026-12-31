@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #ifndef MOS_FRAME_PARSER_H
 #define MOS_FRAME_PARSER_H
 
@@ -8,7 +8,7 @@
  * ============================================================
  *
  * 比 mos_framer 更强：可配多字节头、1/2 字节长度场、多种校验。
- * 移植自 embedded_kit frame_parser 思路；无 RTOS。单喂入者。
+ * 无 RTOS 依赖，单喂入者调用；支持自定义帧头/长度场/多种校验。
  * 校验依赖 mos_crc（SUM8/XOR 自实现）。
  * ============================================================
  */

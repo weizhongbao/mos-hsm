@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* PREEMPT 专属：抢占、抢占阈值、调度锁、ISR 嵌套与延迟激活、publish/recall/start 的激活时机。
  * 通用的 AO/HSM/定时器语义见 mos_selftest.c，这里只覆盖 PREEMPT 与 COOP 行为不同的部分。
  * 构建：gcc -std=c99 -Wall -Wextra -Werror -I mos -I mos/tests -DMOS_KERNEL=MOS_KERNEL_PREEMPT \

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖格式化转换、宽度/精度、截断和返回长度语义。
  * 构建：gcc -std=c99 -Wall -Wextra -Werror -I . mos_fmt.c mos_fmt_selftest.c -o mos_fmt_selftest
  */

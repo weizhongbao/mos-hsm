@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 覆盖流模板的环形接收、分帧及 AO 事件处理；COOP、PREEMPT 共用。
  * 构建：gcc -std=c99 -Wall -Wextra -Werror -I mos -I mos/tests -I mos_common -DMOS_KERNEL=MOS_KERNEL_COOP|PREEMPT  *       内核四个 .c mos_common/mos_framer.c mos_common/mos_ring.c mos/tests/mos_stream_template_selftest.c
  */

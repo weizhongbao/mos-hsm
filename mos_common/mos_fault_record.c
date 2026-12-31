@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /*
  * 故障快照：写入 .noinit（或普通 BSS）记录区，CRC 校验后跨复位可读。
  * ARM 路径可读 CFSR 等；host 用 capture() 注入 8 字帧即可自测。
@@ -17,6 +17,8 @@
 #define MOS_FAULT_RECORD_ATTR __attribute__((section(".bss.noinit")))
 #elif (defined(__GNUC__) || defined(__clang__)) && (defined(__arm__) || defined(__thumb__))
 #define MOS_FAULT_RECORD_ATTR __attribute__((section(".noinit")))
+#elif defined(__CC_ARM)
+#define MOS_FAULT_RECORD_ATTR __attribute__((section(".noinit"), zero_init))
 #else
 #define MOS_FAULT_RECORD_ATTR
 #endif
@@ -109,16 +111,50 @@ static void mos_fault_record_snapshot(uint32_t *frame, uint32_t exc_return)
     }
 }
 
+#if defined(__CC_ARM)
+/* ARMCC 内嵌汇编助手：GNU __asm__ volatile 语法 Keil AC5 不认。 */
+__asm static uint32_t mos_fault_record_read_msp(void)
+{
+    mrs r0, msp
+    bx lr
+}
+__asm static uint32_t mos_fault_record_read_psp(void)
+{
+    mrs r0, psp
+    bx lr
+}
+__asm static void mos_fault_record_dsb(void)
+{
+    dsb
+    bx lr
+}
+#endif
+
 static void mos_fault_record_fill_mcu_regs(void)
 {
-#if defined(__ARM_ARCH) || defined(__arm__) || defined(__thumb__)
-    __asm__ volatile("mrs %0, msp" : "=r"(g_mos_fault_record.msp));
-    __asm__ volatile("mrs %0, psp" : "=r"(g_mos_fault_record.psp));
-#if !defined(__ARM_ARCH_6M__) && !defined(__ARM_ARCH_8M_BASE__)
+#if defined(__CC_ARM)
+    g_mos_fault_record.msp = mos_fault_record_read_msp();
+    g_mos_fault_record.psp = mos_fault_record_read_psp();
+#if !defined(__TARGET_ARCH_6S_M) && !defined(__ARM_ARCH_6M__) && !defined(__ARM_ARCH_8M_BASE__)
     g_mos_fault_record.cfsr = *(volatile uint32_t *)0xE000ED28u;
     g_mos_fault_record.hfsr = *(volatile uint32_t *)0xE000ED2Cu;
     g_mos_fault_record.mmfar = *(volatile uint32_t *)0xE000ED34u;
     g_mos_fault_record.bfar = *(volatile uint32_t *)0xE000ED38u;
+#else
+    g_mos_fault_record.cfsr = 0u;
+    g_mos_fault_record.hfsr = 0u;
+#endif
+#elif defined(__ARM_ARCH) || defined(__arm__) || defined(__thumb__)
+    __asm__ volatile("mrs %0, msp" : "=r"(g_mos_fault_record.msp));
+    __asm__ volatile("mrs %0, psp" : "=r"(g_mos_fault_record.psp));
+#if !defined(__TARGET_ARCH_6S_M) && !defined(__ARM_ARCH_6M__) && !defined(__ARM_ARCH_8M_BASE__)
+    g_mos_fault_record.cfsr = *(volatile uint32_t *)0xE000ED28u;
+    g_mos_fault_record.hfsr = *(volatile uint32_t *)0xE000ED2Cu;
+    g_mos_fault_record.mmfar = *(volatile uint32_t *)0xE000ED34u;
+    g_mos_fault_record.bfar = *(volatile uint32_t *)0xE000ED38u;
+#else
+    g_mos_fault_record.cfsr = 0u;
+    g_mos_fault_record.hfsr = 0u;
 #endif
 #endif
 }
@@ -132,9 +168,19 @@ static void mos_fault_record_finish(void)
         g_mos_post_capture();
     }
 #if defined(MOS_FAULT_RECORD_HALT_INSTEAD_OF_RESET)
-#if defined(__arm__) || defined(__thumb__)
+#if defined(__CC_ARM)
+    __breakpoint(0);
+#elif defined(__arm__) || defined(__thumb__)
     __asm__ volatile("bkpt #0");
 #endif
+    for(;;)
+    {
+        MOS_COMMON_MEMORY_BARRIER();
+    }
+#elif defined(__CC_ARM)
+    mos_fault_record_dsb();
+    *(volatile uint32_t *)0xE000ED0Cu = 0x05FA0004u;
+    mos_fault_record_dsb();
     for(;;)
     {
         MOS_COMMON_MEMORY_BARRIER();
@@ -153,14 +199,25 @@ static void mos_fault_record_finish(void)
 static void mos_fault_record_apply_frame(uint32_t *stack_frame,
                                          uint32_t exc_return)
 {
+    uintptr_t frame_address = (uintptr_t)stack_frame;
+    uintptr_t low = (uintptr_t)g_mos_stack_low;
+    uintptr_t high = (uintptr_t)g_mos_stack_high;
+    int bounds_ok;
+
     g_mos_fault_record.exc_return = exc_return;
-    if(stack_frame != NULL &&
-       (((uintptr_t)stack_frame & (sizeof(uint32_t) - 1u)) == 0u) &&
-       ((g_mos_stack_low == NULL && g_mos_stack_high == NULL) ||
-        (g_mos_stack_low != NULL && g_mos_stack_high != NULL &&
-         (uintptr_t)g_mos_stack_high >= (uintptr_t)g_mos_stack_low &&
-         (uintptr_t)stack_frame >= (uintptr_t)g_mos_stack_low &&
-         ((uintptr_t)g_mos_stack_high - (uintptr_t)stack_frame) >= (8u * sizeof(uint32_t)))))
+    bounds_ok = (g_mos_stack_low != NULL) && (g_mos_stack_high != NULL) &&
+                (high >= low) && ((high - low) >= (8u * sizeof(uint32_t))) &&
+                (frame_address >= low) &&
+                (frame_address <= (high - (8u * sizeof(uint32_t))));
+#if !defined(__ARM_ARCH) && !defined(__arm__) && !defined(__thumb__)
+    /* Host 单元测试未设置栈界时允许直接注入栈帧；MCU 侧必须先注册栈界防二次 Fault。 */
+    if((g_mos_stack_low == NULL) && (g_mos_stack_high == NULL))
+    {
+        bounds_ok = 1;
+    }
+#endif
+    if((stack_frame != NULL) &&
+       ((frame_address & (sizeof(uint32_t) - 1u)) == 0u) && (bounds_ok != 0))
     {
         g_mos_fault_record.r0 = stack_frame[0];
         g_mos_fault_record.r1 = stack_frame[1];
@@ -173,6 +230,11 @@ static void mos_fault_record_apply_frame(uint32_t *stack_frame,
         mos_fault_record_snapshot(stack_frame, exc_return);
     }
     mos_fault_record_fill_mcu_regs();
+    if(((exc_return & 4u) == 0u) && (stack_frame != NULL))
+    {
+        /* 裸汇编入口切至应急栈后当前 MSP 已非故障现场，用原始帧指针还原。 */
+        g_mos_fault_record.msp = (uint32_t)frame_address;
+    }
 }
 
 void mos_fault_record_init(void)

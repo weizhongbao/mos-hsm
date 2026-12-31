@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 统计计数饱和边界：所有计数先设为 UINT32_MAX，走完每条会计数的路径后必须保持不变。
  * 本文件直接包含 mos_core.c 以访问 static 状态，构建时不能再链接 mos_core.c：
  *   gcc -std=c99 -Wall -Wextra -Werror -I mos -I mos/tests -DMOS_KERNEL=MOS_KERNEL_COOP|PREEMPT \

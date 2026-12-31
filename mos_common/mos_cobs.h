@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #ifndef MOS_COBS_H
 #define MOS_COBS_H
 
@@ -7,8 +7,8 @@
  * MOS Common — COBS（Consistent Overhead Byte Stuffing）
  * ============================================================
  *
- * 编码结果不含 0x00 帧分隔符，由调用方追加。移植自 embedded_kit，
- * 无 RTOS。流式解码器单喂入者。
+ * 编码结果不含 0x00 帧分隔符，由调用方追加；无 RTOS 依赖。
+ * 流式解码器假定单喂入者。
  * ============================================================
  */
 

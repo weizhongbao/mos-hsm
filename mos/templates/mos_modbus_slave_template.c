@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #include "mos_modbus_slave_template.h"
 #include "../../mos_common/mos_common_conf.h"
 

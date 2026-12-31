@@ -1,6 +1,6 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /*
- * FRB 实现：定长记录环形缓冲，磁盘布局与 kit FRB 兼容。
+ * FRB 实现：定长记录 Flash 环形缓冲（扇区头 + 槽位 + CRC16/Modbus）。
  * 序号↔槽位 O(1)（seq-oldest_seq 映射物理槽）；坏槽读时显式 CRC 错。
  * 扇区头 erase_count 跨擦除保留。I/O 经 ops；无内部锁。
  */
@@ -173,8 +173,8 @@ static int frb_read_record_hdr_by_seq(mos_frb_t *frb, uint32_t seq,
     return (hdr->seq == seq) ? MOS_FRB_OK : MOS_FRB_ERR_NOT_FOUND;
 }
 
-/* 启动扫描：沿扇区头+槽头恢复 max/min seq 与写位置；
- * 魔数无效或读失败的扇区现场初始化（视为全新空扇区）。 */
+/* 启动扫描：恢复 max/min seq 与写位置。
+ * 扇区头读成功但魔数不符时初始化该扇区；I/O 错误中止挂载。 */
 static int frb_scan_and_recover(mos_frb_t *frb)
 {
     uint32_t max_seq = 0u;
@@ -186,34 +186,29 @@ static int frb_scan_and_recover(mos_frb_t *frb)
     bool found = false;
     uint16_t s;
     uint16_t i;
+    int status;
 
     for(s = 0u; s < frb->sector_count; s++)
     {
         mos_frb_sector_hdr_t shdr;
 
-        int sh_status = frb_ops_read(frb, frb_sector_off(frb, s), &shdr,
-                                     sizeof(shdr));
-        if(sh_status != MOS_FRB_OK)
-        {
-            return sh_status;
-        }
+        status = frb_ops_read(frb, frb_sector_off(frb, s), &shdr, sizeof(shdr));
+        if(status != MOS_FRB_OK) { return status; }
         if(shdr.magic != MOS_FRB_MAGIC)
         {
-            if(frb_init_sector(frb, s) != MOS_FRB_OK)
-            {
-                return MOS_FRB_ERR_STORAGE;
-            }
+            status = frb_init_sector(frb, s);
+            if(status != MOS_FRB_OK) { return status; }
             continue;
         }
         for(i = 0u; i < frb->records_per_sector; i++)
         {
             mos_frb_record_hdr_t rhdr;
-            int status;
 
-            if(frb_read_record_hdr(frb, s, i, &rhdr) != MOS_FRB_OK) { break; }
+            status = frb_read_record_hdr(frb, s, i, &rhdr);
+            if(status != MOS_FRB_OK) { return status; }
             if(rhdr.seq == MOS_FRB_SEQ_EMPTY) { break; }
             status = frb_read_record_full(frb, s, i, &rhdr, NULL);
-            if(status == MOS_FRB_ERR_IO) { break; }
+            if(status == MOS_FRB_ERR_IO) { return status; }
             if(status != MOS_FRB_OK) { continue; }
             found = true;
             if(rhdr.seq > max_seq)
@@ -260,61 +255,33 @@ static int frb_scan_and_recover(mos_frb_t *frb)
     }
 
     {
-        uint16_t p_sector;
-        uint16_t p_index;
+        uint16_t p_sector = frb->write_sector;
+        uint16_t p_index = frb->write_offset;
         mos_frb_record_hdr_t p_hdr;
-        bool half_written = false;
 
-        if((uint16_t)(max_index + 1u) >= frb->records_per_sector)
+        status = frb_read_record_hdr(frb, p_sector, p_index, &p_hdr);
+        if(status != MOS_FRB_OK) { return status; }
+        if(p_hdr.seq == MOS_FRB_SEQ_EMPTY) { return MOS_FRB_OK; }
+
+        status = frb_read_record_full(frb, p_sector, p_index, NULL, NULL);
+        if(status != MOS_FRB_ERR_CRC) { return status; }
+
+        /* 跨扇区时，首槽坏且下一槽为空，才判为新扇区的半写记录。 */
+        if(p_sector != max_sector && frb->records_per_sector > 1u)
         {
-            p_sector = (uint16_t)((max_sector + 1u) % frb->sector_count);
-            p_index = 0u;
+            status = frb_read_record_hdr(frb, p_sector, 1u, &p_hdr);
+            if(status != MOS_FRB_OK) { return status; }
+            if(p_hdr.seq != MOS_FRB_SEQ_EMPTY) { return MOS_FRB_OK; }
         }
-        else
+
+        frb->write_seq++;
+        frb->write_offset++;
+        if(frb->write_offset >= frb->records_per_sector)
         {
-            p_sector = max_sector;
-            p_index = (uint16_t)(max_index + 1u);
+            frb->write_sector = (uint16_t)((p_sector + 1u) % frb->sector_count);
+            frb->write_offset = 0u;
         }
-        if(frb_read_record_hdr(frb, p_sector, p_index, &p_hdr) == MOS_FRB_OK &&
-           p_hdr.seq != MOS_FRB_SEQ_EMPTY &&
-           frb_read_record_full(frb, p_sector, p_index, NULL, NULL) ==
-               MOS_FRB_ERR_CRC)
-        {
-            if(p_sector == max_sector)
-            {
-                half_written = true;
-            }
-            else if((p_index == 0u) && (frb->records_per_sector == 1u))
-            {
-                half_written = true;
-            }
-            else if(p_index == 0u)
-            {
-                mos_frb_record_hdr_t second_hdr;
-                if(frb_read_record_hdr(frb, p_sector, 1u, &second_hdr) ==
-                       MOS_FRB_OK &&
-                   second_hdr.seq == MOS_FRB_SEQ_EMPTY)
-                {
-                    half_written = true;
-                }
-            }
-        }
-        if(half_written)
-        {
-            frb->write_seq = max_seq + 2u;
-            if((uint16_t)(p_index + 1u) >= frb->records_per_sector)
-            {
-                frb->write_sector =
-                    (uint16_t)((p_sector + 1u) % frb->sector_count);
-                frb->write_offset = 0u;
-            }
-            else
-            {
-                frb->write_sector = p_sector;
-                frb->write_offset = (uint16_t)(p_index + 1u);
-            }
-            frb->valid_count = frb->write_seq - frb->oldest_seq;
-        }
+        frb->valid_count = frb->write_seq - frb->oldest_seq;
     }
     return MOS_FRB_OK;
 }
@@ -322,8 +289,9 @@ static int frb_scan_and_recover(mos_frb_t *frb)
 int mos_frb_init(mos_frb_t *frb, const mos_frb_ops_t *ops, uint16_t sector_size,
                  uint16_t sector_count, uint16_t data_size)
 {
-    uint16_t raw_size;
+    size_t record_size;
     uint16_t usable;
+    int status;
 
     if(frb == NULL || ops == NULL || ops->read_fn == NULL ||
        ops->write_fn == NULL || ops->erase_fn == NULL || data_size == 0u ||
@@ -339,22 +307,17 @@ int mos_frb_init(mos_frb_t *frb, const mos_frb_ops_t *ops, uint16_t sector_size,
     frb->sector_size = sector_size;
     frb->sector_count = sector_count;
     frb->data_size = data_size;
-    raw_size =
-        (uint16_t)(MOS_FRB_RECORD_HDR_SIZE + data_size + MOS_FRB_CRC_SIZE);
-    frb->record_size = (uint16_t)((raw_size + 3u) & ~3u);
+    record_size = (MOS_FRB_RECORD_HDR_SIZE + data_size + MOS_FRB_CRC_SIZE + 3u) & ~(size_t)3u;
     usable = (uint16_t)(sector_size - MOS_FRB_SECTOR_HDR_SIZE);
+    if(record_size > usable) { return MOS_FRB_ERR_ARG; }
+    frb->record_size = (uint16_t)record_size;
     frb->records_per_sector = (uint16_t)(usable / frb->record_size);
-    if(frb->records_per_sector == 0u) { return MOS_FRB_ERR_ARG; }
     frb->total_records =
         (uint32_t)frb->records_per_sector * (uint32_t)frb->sector_count;
 
-    frb->initialized = true;
-    if(frb_scan_and_recover(frb) != MOS_FRB_OK)
-    {
-        frb->initialized = false;
-        return MOS_FRB_ERR_STORAGE;
-    }
-    return MOS_FRB_OK;
+    status = frb_scan_and_recover(frb);
+    frb->initialized = (status == MOS_FRB_OK);
+    return status;
 }
 
 int mos_frb_format(mos_frb_t *frb)

@@ -1,5 +1,6 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #include "mos.h"
+#include "mos_internal.h"
 #include "mos_log.h"
 #include "mos_port.h"
 
@@ -19,10 +20,20 @@ void mos_log_trace_set_mask(uint8_t enable_post, uint8_t enable_dispatch,
     s_log_overflow = enable_overflow ? 1u : 0u;
 }
 
+/* 判断当前是否处于 ISR 上下文：mos_log 默认非 ISR 安全，中断中跳过格式化输出。 */
+static bool log_trace_in_isr(void)
+{
+    mos_crit_token_t key = mos_critical_enter_save();
+    bool in_isr = (mos_priv_ctx_now() == MOS_CTX_ISR);
+    mos_critical_exit_restore(key);
+    return in_isr;
+}
+
+#if MOS_ENABLE_TRACE
 /* 下面这些强符号覆盖内核的 weak 默认 trace 钩子，转成文本日志输出。 */
 void mos_trace_post(const mos_ao_t *ao, const mos_evt_t *evt)
 {
-    if(s_log_post == 0u || ao == NULL || evt == NULL)
+    if(s_log_post == 0u || ao == NULL || evt == NULL || log_trace_in_isr())
     {
         return;
     }
@@ -123,11 +134,12 @@ void mos_trace_transition(const mos_ao_t *ao, uint8_t from, uint8_t to)
              (hsm == NULL) ? "-" : ((hsm == &ao->hsm) ? "main" : "comp"),
              (void *)hsm);
 }
+#endif /* MOS_ENABLE_TRACE */
 
-/* 覆盖内核弱钩子：满队/资源耗尽时输出一行 WARN 日志。 */
+/* 覆盖内核弱钩子：满队/资源耗尽时输出一行 WARN 日志（ISR 中跳过以防阻塞/重入）。 */
 void mos_on_overflow(const mos_ao_t *ao, const mos_evt_t *evt)
 {
-    if(s_log_overflow == 0u)
+    if(s_log_overflow == 0u || log_trace_in_isr())
     {
         return;
     }

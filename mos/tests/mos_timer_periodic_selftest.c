@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 周期定时器固定相位、漏拍、满队、取消、停止和回绕回归；COOP、PREEMPT 共用。
  *   gcc -std=c99 -Wall -Wextra -Werror -I . -DMOS_KERNEL=MOS_KERNEL_COOP \
  *       mos_core.c mos_hsm.c mos_coop.c mos_preempt.c tests/mos_timer_periodic_selftest.c -o /tmp/mos_timer_periodic_qv

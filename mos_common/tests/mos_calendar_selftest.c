@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 日历纯计算自测（无内核）。
  *   gcc -std=c99 -Wall -Wextra -Werror -I . mos_calendar.c tests/mos_calendar_selftest.c \
  *       -o mos_calendar_selftest && ./mos_calendar_selftest

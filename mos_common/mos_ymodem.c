@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /*
  * YMODEM 收/发会话：传输层只有"读一字节（带超时）/写一段"两个原语，
  * 文件侧是偏移式回调——模块本身不碰 uart/flash/RTOS，可在 app 线程、
@@ -38,16 +38,17 @@
  * 端等第二个 EOT 时却收到块 0，双方互刷 NAK/重发形成活锁）。
  * 在关键握手（EOT）前静默读空输入。
  */
-static void ym_drain(const mos_ymodem_io_t *io)
+static bool ym_drain(const mos_ymodem_io_t *io)
 {
     uint8_t byte;
     uint16_t discarded;
 
     for (discarded = 0u; discarded < YM_DRAIN_MAX_BYTES; ++discarded) {
         if (io->recv_byte(io->user, &byte, YM_DRAIN_MS) != 0) {
-            break;
+            return true;
         }
     }
+    return false;
 }
 
 /* 组一个包：SOH/STX + 块号 + 反码 + 数据 + CRC16 高字节在前。 */
@@ -154,7 +155,7 @@ static int ym_read_block(mos_ymodem_t *ym, const mos_ymodem_io_t *io,
     }
     if ((uint8_t)(seq ^ seq_inv) != 0xFFu) {
         ++ym->errors;
-        ym_drain(io);
+        (void)ym_drain(io);
         return MOS_YMODEM_ERR_CRC;
     }
     for (i = 0u; i < payload; ++i) {
@@ -708,8 +709,11 @@ int mos_ymodem_send(mos_ymodem_t *ym, const mos_ymodem_io_t *io,
 
     /* ---- EOT 双发 + 空块 0 收尾 ----
      * 先排空残留 ACK/'C'，再按 NAK→重发→ACK 节奏握手；重试有上限，
-     * 对端消失时不能无限刷 EOT。 */
-    ym_drain(io);
+     * 对端消失或线路持续噪声时不能无限刷 EOT。 */
+    if (!ym_drain(io)) {
+        st = MOS_YMODEM_ERR_TIMEOUT;
+        goto fail;
+    }
     {
         uint32_t eot_retries = 0u;
 

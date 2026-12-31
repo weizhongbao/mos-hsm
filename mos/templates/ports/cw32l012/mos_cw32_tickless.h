@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /** @file mos_cw32_tickless.h @brief CW32L012 普通 Sleep tickless，独占 BTIM2。 */
 #ifndef MOS_CW32_TICKLESS_H
 #define MOS_CW32_TICKLESS_H

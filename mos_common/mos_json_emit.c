@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /*
  * 有界 JSON 生成：容器栈用 bitmask 记 object/first；溢出 sticky。
  * 对外 API 见 mos_json_emit.h。

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #ifndef MOS_WATCHDOG_SERVICE_TEMPLATE_H
 #define MOS_WATCHDOG_SERVICE_TEMPLATE_H
 

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /*
  * 主机侧自测：覆盖 retry / recorder / param。
  * 构建：cd mos_common && gcc -std=c99 -Wall -Wextra -Werror -I . tests/mos_common_batch2_selftest.c mos_param.c mos_recorder.c mos_retry.c -o mos_common_batch2_selftest

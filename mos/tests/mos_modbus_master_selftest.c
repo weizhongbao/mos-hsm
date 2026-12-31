@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* Modbus 主站模板 + mos_modbus 联调（COOP/PREEMPT 共用）。
  *   gcc -std=c99 -Wall -Wextra -Werror -I . -I tests -I ../mos_common \
  *       -DMOS_KERNEL=MOS_KERNEL_COOP -DMOS_ENABLE_TRACE=0 \

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /*
  * SHA-256（FIPS 180-4）：块压缩 + 流式填充。
  * 大端字手工拼装；无查表加速以外的额外 RAM。

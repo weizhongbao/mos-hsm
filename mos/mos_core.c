@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /*
  * ============================================================
  * MOS 内核公共部分（mos_core.c）
@@ -209,7 +209,8 @@ MOS_PORT_WEAK void mos_on_overflow(const mos_ao_t *ao, const mos_evt_t *evt)
 }
 
 /* 默认丢弃钩子：mos_ao_stop 清理残留队列事件/已装载定时器时逐个调用；
- * 任务上下文、临界区外。事件带 ref 等资源时应用应覆盖并在此释放。 */
+ * 临界区外，通常在任务上下文，但与 tick 竞态时可能在 ISR 中调用（必须 ISR 安全）。
+ * 事件带 ref 等资源时应用应覆盖并在此释放。 */
 MOS_PORT_WEAK void mos_on_discard(const mos_ao_t *ao, const mos_evt_t *evt)
 {
     (void)ao;
@@ -1252,11 +1253,6 @@ bool mos_priv_publish_managed(uint8_t topic, mos_sig_t sig, uint32_t arg, void *
                 break;
             }
         }
-        while(retain_failed && (retained_count != 0u))
-        {
-            retained_count--;
-            release(ptr);
-        }
     }
 
     if((full_ao == NULL) && !stopped && !retain_failed)
@@ -1272,6 +1268,16 @@ bool mos_priv_publish_managed(uint8_t topic, mos_sig_t sig, uint32_t arg, void *
         }
     }
     mos_critical_exit_restore(key);
+
+    /* 引用获取失败时在临界区外回滚 release，避免归零终结器/堆释放在关中断下执行。 */
+    while(retain_failed && (retained_count != 0u))
+    {
+        retained_count--;
+        if(release != NULL)
+        {
+            release(ptr);
+        }
+    }
 
     if(full_ao != NULL)
     {
@@ -1480,11 +1486,10 @@ static mos_timer_id_t priv_post_timer(mos_ao_t *ao, uint32_t delay_ms,
         return 0u;
     }
 
-    ctx = mos_priv_ctx_now();
-
     /* delay_ms 上限为 2^31-1：保证 deadline 与 now 的有符号差不会溢出，
      * 回绕比较才成立。delay_ms=0 会在下一次 tick_advance 时投递，不会同步投递。 */
     key = mos_critical_enter_save();
+    ctx = mos_priv_ctx_now();
     priv_make_evt(&copy, ao->prio, sig, arg, ptr, ctx);
     if(!priv_ao_accepting(ao))
     {
@@ -1611,10 +1616,11 @@ static void priv_timer_period_advance(mos_timer_t *t, uint32_t now_ms)
 static void priv_tick_advance_chunk(uint32_t elapsed_ms)
 {
     mos_crit_token_t key;
-    mos_priv_ctx_t ctx = mos_priv_ctx_now();
+    mos_priv_ctx_t ctx;
     uint32_t now_ms;
 
     key = mos_critical_enter_save();
+    ctx = mos_priv_ctx_now();
     s_now_ms += elapsed_ms;
     now_ms = s_now_ms;
 

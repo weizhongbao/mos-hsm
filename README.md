@@ -55,7 +55,7 @@ mos-hsm/
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md          # 代码规范、本地验证与 PR 提交流程
 ├── SECURITY.md              # 安全边界说明与私密漏洞上报指引
-└── LICENSE                  # MIT License（发布前请替换 <COPYRIGHT HOLDER>）
+└── LICENSE                  # MIT + NO CLAUDE License (MITNC-1.0)
 ```
 
 ## 快速开始（宿主机）
@@ -193,4 +193,4 @@ int main(void) {
 
 - 当前版本宏：`MOS_VERSION_STR`（`"0.1.0"`），定义于 `mos/mos.h`。
 - 若启用了 `MOS_ENABLE_HSM_HISTORY=1`，需通过 `mos_ao_cfg_t.hist_len`、`mos_ao_comp_init_hist()` 或 `mos_hsm_hist_bind()` 传入历史缓冲长度（推荐使用带编译期校验的 `MOS_HSM_HIST_BIND_ARR()`）。
-- 本项目采用 [MIT License](LICENSE) 开源；正式推送公开仓库前请先将 `LICENSE` 中的 `<COPYRIGHT HOLDER>` 替换为你的姓名或组织名。
+- 本项目采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（SPDX: `LicenseRef-MITNC-1.0`）发布，允许除 Excluded Party 外的个人与机构自由使用、修改与商用（属 source-available 许可，非 OSI 认证开源许可）。

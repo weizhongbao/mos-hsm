@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #include "mos_power_gate.h"
 
 #if MOS_COMMON_ENABLE_POWER_GATE

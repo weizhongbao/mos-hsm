@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* 白盒回归：有序定时器链表、回绕、重试与取消语义；COOP、PREEMPT 共用。
  * 本文件直接包含 mos_core.c，构建时不能再链接 mos_core.c：
  *   gcc -std=c99 -Wall -Wextra -Werror -I mos -I mos/tests -DMOS_KERNEL=MOS_KERNEL_COOP|PREEMPT \
